@@ -55,6 +55,12 @@ with sync_playwright() as p:
         expect(f"{wanted}|Rohit GST 18%")
     desk.screenshot(path=shots / "desktop.png")
 
+    # noVNC keeps its own mouse pointer in <body>, so <body> has to be part of the full screen.
+    desk.click("#full")
+    desk.wait_for_selector(":fullscreen body", timeout=5000)
+    desk.click("#full")
+    desk.wait_for_selector("#full:text-is('Full screen')", timeout=5000)
+
     phone = browser.new_context(**p.devices["Pixel 7"]).new_page()
     sign_in(phone, "asha", "staff-pass-1234")
     open_tally(phone)

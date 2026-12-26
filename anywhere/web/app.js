@@ -191,7 +191,9 @@ $("zoom").onclick = () => { toggle($("zoom")); applyZoom(); };
 
 $("full").onclick = async () => {
   if (document.fullscreenElement) return document.exitFullscreen();
-  await $("desk").requestFullscreen?.();
+  // The whole page, not just #desk: on PCs with a touchscreen noVNC draws the mouse pointer
+  // in an element of its own at the end of <body>, which would otherwise be left out.
+  await document.documentElement.requestFullscreen?.();
   // Chrome and Edge can then also hand Esc, Ctrl+N, Ctrl+W and so on to Tally.
   await navigator.keyboard?.lock?.().catch(() => {});
   rfb?.focus();

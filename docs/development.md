@@ -31,5 +31,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **`cloudflared` quick tunnels run with `--config /dev/null`.** Otherwise a config file on the computer overrides `--url`, and every page is a 404.
 - **A new tunnel address is shown 15 seconds after it connects.** Looking it up earlier makes the "not found" answer stick for a minute.
 - **Through a `trycloudflare.com` address only users with an authenticator code may sign in.**
+- **Full screen means the whole page,** not only the Tally area. On PCs with a touchscreen noVNC draws the mouse pointer outside that area, and it vanishes.
 - **The web pages must link to the source code.** The AGPL asks for that.
 - The stand-in in `tests/e2e` doesn't behave like Tally in everything. Test changes to installing or starting with the real one.
