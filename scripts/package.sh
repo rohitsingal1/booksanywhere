@@ -24,8 +24,8 @@ if ! echo "$cloudflared_sha256  dist/stage/cloudflared" | sha256sum -c --quiet -
   echo "$cloudflared_sha256  dist/stage/cloudflared" | sha256sum -c --quiet -
 fi
 cp wsl/Dockerfile wsl/build-root.sh dist/stage/
-sudo docker build -t anywhere-for-tally-system dist/stage
-container=$(sudo docker create anywhere-for-tally-system true)
+sudo docker build -t booksanywhere-system dist/stage
+container=$(sudo docker create booksanywhere-system true)
 sudo docker export "$container" > dist/stage/system.tar
 sudo docker rm "$container" >/dev/null
 printf '{"installed_bytes": %s}\n' "$(stat -c %s dist/stage/system.tar)" > dist/bundle/bundle.json
@@ -54,8 +54,8 @@ for try in 1 2 3; do
 done
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
 mkdir -p "../dist/$version"
-cp "/workspace/target/x86_64-pc-windows-msvc/release/bundle/nsis/Anywhere for Tally_${version}_x64-setup.exe" \
-  "../dist/$version/anywhere-for-tally_${version}_x64-setup.exe"
+cp "/workspace/target/x86_64-pc-windows-msvc/release/bundle/nsis/BooksAnywhere_${version}_x64-setup.exe" \
+  "../dist/$version/booksanywhere_${version}_x64-setup.exe"
 IN
 
 echo "==> 3/3 Checksums"

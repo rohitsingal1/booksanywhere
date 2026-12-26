@@ -1,7 +1,9 @@
 [package]
-name = "anywhere-for-tally"
-description = "Anywhere for Tally for Windows"
-version = "0.1.3"
+name = "booksanywhere"
+description = "BooksAnywhere for Windows"
+version = "0.2.0"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/rohitsingal1/booksanywhere"
 edition = "2021"
 
 [build-dependencies]

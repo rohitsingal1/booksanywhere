@@ -1,3 +1,3 @@
-"""Anywhere for Tally: use your own licensed Tally from any device with a browser."""
+"""BooksAnywhere: use your own licensed Tally from any device with a browser."""
 
-__version__ = "0.1.3"
+__version__ = "0.2.0"

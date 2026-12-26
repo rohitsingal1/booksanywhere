@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#123c36">
-<title>Anywhere for Tally</title>
+<title>BooksAnywhere</title>
 <link rel="manifest" href="/static/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/icon-192.png">
@@ -21,6 +21,8 @@
     <label id="code-row" hidden>Authenticator code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
     <p class="error" role="alert" id="login-error"></p>
     <button class="primary">Sign in</button>
+    <!-- AGPL section 13: people who use this over a network must be able to get its source. If you change the program, link to your version. -->
+    <p class="legal"><a href="https://github.com/rohitsingal1/booksanywhere" target="_blank" rel="noopener">BooksAnywhere: free software, source code (AGPL)</a></p>
   </form>
 </main>
 
@@ -43,6 +45,7 @@
     <button id="install" hidden>Run the Tally installer</button>
     <button id="show-files">Exported files</button>
     <div id="admin" hidden><h2>Open sessions</h2><ul id="sessions"></ul></div>
+    <p class="legal"><a href="https://github.com/rohitsingal1/booksanywhere" target="_blank" rel="noopener">BooksAnywhere: free software, source code (AGPL)</a></p>
   </section>
 </main>
 

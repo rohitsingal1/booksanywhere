@@ -1,0 +1,35 @@
+# Development
+
+## What is where
+
+| Folder | Contents |
+| --- | --- |
+| `anywhere/` | The server: a Python package and command, both called `anywhere`. `server.py` web and sign-in, `sessions.py` Wine and virtual screens, `users.py` passwords and codes, `appliance.py` what the Windows app calls, `web/` the browser pages. |
+| `desktop/` | The Windows app (Tauri): `src-tauri/src/main.rs` and the pages in `ui/`. |
+| `wsl/` | Builds the small Linux system that the Windows app puts into WSL. |
+| `Dockerfile`, `compose*.yml`, `docker/` | The Linux version. |
+| `tests/` | Unit tests, a browser test with a stand-in for Tally (`e2e`), and the file-lock experiment (`wine_locking`). |
+
+Windows and Linux run the same server and the same Wine version. How it fits together: [how-it-works.md](how-it-works.md).
+
+## Checks
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Release
+
+1. Raise the version in `anywhere/__init__.py`, `desktop/src-tauri/Cargo.toml`, `Cargo.lock` and `tauri.conf.json`. All must match.
+2. `scripts/package.sh` builds `dist/<version>/booksanywhere_<version>_x64-setup.exe` in Docker. It asks for the sudo password and needs the `ecombites-oms-dev` image, or another one with Rust, Tauri, cargo-xwin and NSIS named in `BUILD_IMAGE`.
+3. Install it on a Windows PC and try it with the real Tally.
+4. `scripts/github-release.sh <version>` publishes it on GitHub.
+
+## Rules learned the hard way
+
+- **One Wine prefix for everybody.** With separate prefixes two people can open the same company "exclusively" and damage it.
+- **Wine 11.0 from WineHQ, pinned** in both `Dockerfile` and `wsl/build-root.sh`. TallyPrime 7.2.1 crashes in Ubuntu's Wine 9.0. Try a newer Wine with the real Tally first.
+- **Tally's installer needs a folder it can write to,** and it hangs inside a named Wine desktop. So a read-only installer folder is copied first, and the installer runs without that desktop.
+- **`cloudflared` quick tunnels run with `--config /dev/null`.** Otherwise a config file on the computer overrides `--url`, and every page is a 404.
+- **A new tunnel address is shown 15 seconds after it connects.** Looking it up earlier makes the "not found" answer stick for a minute.
+- **Through a `trycloudflare.com` address only users with an authenticator code may sign in.**
+- **The web pages must link to the source code.** The AGPL asks for that.
+- The stand-in in `tests/e2e` doesn't behave like Tally in everything. Test changes to installing or starting with the real one.

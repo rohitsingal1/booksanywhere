@@ -1,20 +1,21 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Anywhere for Tally",
-  "mainBinaryName": "anywhere-for-tally",
-  "version": "0.1.3",
-  "identifier": "com.ecombites.anywherefortally",
+  "productName": "BooksAnywhere",
+  "mainBinaryName": "booksanywhere",
+  "version": "0.2.0",
+  "identifier": "com.ecombites.booksanywhere",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "title": "Anywhere for Tally", "width": 900, "height": 780, "minWidth": 640, "minHeight": 560, "visible": false }
+      { "title": "BooksAnywhere", "width": 900, "height": 780, "minWidth": 640, "minHeight": 560, "visible": false }
     ],
     "security": { "csp": "default-src 'self'; style-src 'self'; connect-src ipc: http://ipc.localhost" }
   },
   "bundle": {
     "active": true,
     "category": "Business",
+    "license": "AGPL-3.0-or-later",
     "shortDescription": "Use your own licensed Tally from any device",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "resources": { "../../dist/bundle/": "bundle/" },

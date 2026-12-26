@@ -3,7 +3,7 @@
 !macro NSIS_HOOK_POSTUNINSTALL
   ${If} $UpdateMode <> 1
     MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Also delete the server, with the Tally installed in it and its users?$\r$\n$\r$\nIf Tally is activated there, surrender its licence in Tally first. Your company data folder is not touched.$\r$\n$\r$\nChoose No if you are updating or may come back." /SD IDNO IDNO keep_server
-      nsExec::Exec '"$SYSDIR\wsl.exe" --unregister AnywhereForTally'
+      nsExec::Exec '"$SYSDIR\wsl.exe" --unregister BooksAnywhere'
       Pop $0
     keep_server:
   ${EndIf}

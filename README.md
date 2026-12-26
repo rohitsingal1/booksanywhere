@@ -1,12 +1,12 @@
-# Anywhere for Tally
+# BooksAnywhere
 
-Use your own licensed Tally from any browser: Windows, Linux, macOS, Android or iPhone, at the office or away. Free and open source.
+Use your own licensed accounting software from any browser: Windows, Linux, macOS, Android or iPhone, at the office or away. **Works with TallyPrime.** Free and open source.
 
 Tally runs on one computer that you own. Everything else is just a browser. Your company data and your licence stay on your side; only the picture of the screen and your key presses travel.
 
 ![TallyPrime in a browser, in Educational mode with a demo company](docs/images/desktop.png)
 
-**[Download for Windows](https://github.com/rohitsingal1/anywhere-for-tally/releases)** · [Windows guide](docs/windows.md) · [WhatsApp community](https://chat.whatsapp.com/JXnb4ZMEYtU5R2rZ6OZtVe) · [Email](mailto:exportnook@gmail.com)
+**[Download for Windows](https://github.com/rohitsingal1/booksanywhere/releases)** · [Windows guide](docs/windows.md) · [Linux guide](docs/linux.md) · [WhatsApp community](https://chat.whatsapp.com/JXnb4ZMEYtU5R2rZ6OZtVe) · [Email](mailto:exportnook@gmail.com)
 
 > **Status: beta.** TallyPrime 7.2.1 installs and runs in our tests in Educational mode, with two people at once. Licence activation hasn't been tested yet. Try it on a **copy** of your data first and please report what you find.
 
@@ -44,7 +44,7 @@ On a phone, carry on where you stopped, then turn it sideways:
 
 For 64-bit Windows 10 (2004 or later) or 11. No Docker and no Cloudflare account needed.
 
-1. [Download](https://github.com/rohitsingal1/anywhere-for-tally/releases) and run the installer, then press **Set up**. Windows may ask for permission and one restart.
+1. [Download](https://github.com/rohitsingal1/booksanywhere/releases) and run the installer, then press **Set up**. Windows may ask for permission and one restart.
 2. Add an admin user. This is the name and password for the browser.
 3. Choose Tally's setup file, open the browser and install Tally.
 4. In Tally, set the company data path to `T:\`.
@@ -69,38 +69,15 @@ Tally's rules, not this project's. Read them yourself and ask Tally if unsure:
 ## Linux with Docker
 
 ```sh
-git clone https://github.com/rohitsingal1/anywhere-for-tally
-cd anywhere-for-tally
-cp .env.example .env        # then edit it: PUID, PGID, MAX_SESSIONS, DATA_DIR
+git clone https://github.com/rohitsingal1/booksanywhere
+cd booksanywhere
+cp .env.example .env                  # then edit it
 cp ~/Downloads/setup.exe installer/   # Tally's own installer, from tallysolutions.com
-
 docker compose up -d --build
 docker compose exec app anywhere user add owner --admin --2fa
 ```
 
-1. Open <http://localhost:8080>, sign in and choose **Run the Tally installer**.
-2. When it finishes, choose **Open Tally**.
-3. Set up the licence once; it applies to every user. For Gold, pick *Use License from Network* and type the licence server's IP address and port.
-4. Point Tally's data path at drive **T:**, which is your `DATA_DIR`.
-
-If your data is on a Windows PC, read [docs/data-on-windows.md](docs/data-on-windows.md) first.
-
-### Reach it from anywhere
-
-**Quick trial**, with a random address that stops when you press Ctrl+C:
-
-```sh
-docker compose --profile trial up
-```
-
-**Permanent address (optional):**
-
-1. In the Cloudflare dashboard, create a Tunnel and copy its token into `TUNNEL_TOKEN` in `.env`.
-2. Add a public hostname such as `books.example.com` with the service `http://app:8080`.
-3. **Add a Cloudflare Access application for that hostname** and allow only your team's email addresses. Strangers then never even see the sign-in page. Please don't skip this: these are your books.
-4. `docker compose --profile tunnel up -d`
-
-On a phone, open the address and choose *Add to Home screen* to get an app icon. Tally is easiest to read with the phone held sideways.
+Open <http://localhost:8080>, sign in, choose **Run the Tally installer**, then **Open Tally**. The rest, including access from anywhere, updates and problems, is in the [Linux guide](docs/linux.md).
 
 ## Everyday use
 
@@ -114,14 +91,6 @@ On a phone, open the address and choose *Add to Home screen* to get an app icon.
 | Print | Export to PDF, download it, and print from your device. |
 | Paste a GSTIN or narration | **Type text** |
 
-Managing people:
-
-```sh
-docker compose exec app anywhere user add asha        # also resets a password
-docker compose exec app anywhere user remove asha
-docker compose exec app anywhere user list
-```
-
 ## Good to know
 
 - **Quit Tally before you stop, update or restart the container.** Otherwise it is like pulling the plug on a PC.
@@ -130,7 +99,7 @@ docker compose exec app anywhere user list
 - Cloudflare decrypts traffic at its edge, as with any site behind it.
 - Printing straight to an office printer isn't supported yet.
 
-More: [how it works](docs/how-it-works.md) · [data on a Windows PC](docs/data-on-windows.md) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md)
+More: [how it works](docs/how-it-works.md) · [data on a Windows PC](docs/data-on-windows.md) · [development](docs/development.md) · [contributing](docs/CONTRIBUTING.md) · [security](docs/SECURITY.md)
 
 ## Help and contact
 
@@ -144,8 +113,10 @@ Please leave out passwords, licence details and company data.
 
 ## Licence
 
-[MIT](LICENSE) for this project's code.
+Copyright © 2026 Rohit Singal.
+
+BooksAnywhere is free software under the [GNU Affero General Public License](LICENSE), version 3 or later. You may use, share and change it, also in a business. If you give a changed version to others, or let them use it over a network, you must offer them its source code under the same licence. It comes with no warranty.
 
 The Windows installer also contains a small Ubuntu system. Its packages keep their own licences and are unchanged, except that Wine's debug data is removed. Among them are Wine (LGPL, from [WineHQ](https://dl.winehq.org/wine/source/)), TigerVNC and Openbox (GPL) and noVNC (MPL), with sources at [Ubuntu](https://packages.ubuntu.com/source/noble/), and [cloudflared](https://github.com/cloudflare/cloudflared) (Apache 2.0). Their licence texts are in `/usr/share/doc` inside it. [wsl/build-root.sh](wsl/build-root.sh) shows exactly how it is put together. It contains no Tally software.
 
-This is an independent project, not affiliated with or endorsed by Tally Solutions. Tally and TallyPrime are trademarks of their owner and are used here only to say what the software works with.
+BooksAnywhere is an independent project, not affiliated with or endorsed by Tally Solutions. Tally and TallyPrime are trademarks of their owner and are used here only to say what the software works with.

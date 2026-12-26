@@ -16,3 +16,5 @@ tests/e2e/run.sh
 ```
 
 Never commit Tally's installer, a licence file or company data. We don't accept changes that get around licensing.
+
+By contributing you agree that your work is published under the same licence, AGPL-3.0-or-later.

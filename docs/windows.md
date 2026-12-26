@@ -4,7 +4,7 @@ For a 64-bit Windows 10 (version 2004 or later) or Windows 11 computer that stay
 
 ## Set up
 
-1. Run `anywhere-for-tally_<version>_x64-setup.exe`. Windows may warn because the file isn't signed: choose *More info*, then *Run anyway*.
+1. Run `booksanywhere_<version>_x64-setup.exe`. Windows may warn because the file isn't signed: choose *More info*, then *Run anyway*.
 2. Press **Set up**. If WSL is off, Windows asks for permission and may need one restart. Setup carries on after you sign in again.
 3. On **Home**, add an admin user. The browser buttons stay off until there is one.
 4. Press **Choose file**, pick the installer from Tally's website, then **Open browser to install**. Sign in and choose **Run the Tally installer**. If a "File not found" box appears near the end, press OK: Tally only wanted to refresh the desktop icons.
@@ -14,7 +14,7 @@ If port 8080 is taken, the app says so and offers a free one.
 
 Closing the window keeps the server running. To stop it, right-click the icon near the clock.
 
-If Tally closes by itself, look in `%APPDATA%\com.ecombites.anywherefortally\server.log`.
+If Tally closes by itself, look in `%APPDATA%\com.ecombites.booksanywhere\server.log`.
 
 ## Access from anywhere
 

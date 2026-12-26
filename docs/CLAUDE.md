@@ -1,0 +1,22 @@
+# BooksAnywhere: notes for Claude
+
+Lets people use their own licensed Tally in any browser. A Windows app (Tauri + WSL) and a Linux version (Docker) run the same Python server and Wine.
+
+Read first: [development.md](development.md) (layout, checks, release, rules learned the hard way), [how-it-works.md](how-it-works.md), and the guides [windows.md](windows.md) and [linux.md](linux.md).
+
+## Always
+
+- The product is **BooksAnywhere** (`booksanywhere` in file names). Never put "Tally" in its name or logo. Say "works with TallyPrime", and keep the "not affiliated with Tally Solutions" note.
+- Never add Tally's installer, licence files or company data, and nothing that gets around licensing. The default stays at 1 session.
+- The licence is AGPL-3.0-or-later. New dependencies must be compatible with it.
+- Don't install Wine or other packages on the developer's computer. Try things in a sandbox or container.
+- The owner runs every `sudo` command. Give the exact command and wait.
+- Never commit secrets or private email addresses. The public contact is the one in the README.
+- Before you push: `ruff check .`, `ruff format --check .` and `pytest`. After changes to sessions or the browser pages, also the browser test.
+- Say plainly what was tested, and what wasn't.
+- Keep these documents up to date. All of them live in `docs/`, except the README.
+
+## Other places
+
+- Download page: the separate `ecombites-site` project. After a GitHub release, `./publish-booksanywhere.sh <version> "note"` there turns the download on.
+- How-to video: `ecombites-videos/booksanywhere`.

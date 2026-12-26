@@ -23,8 +23,8 @@ def _password() -> str:
 
 
 def _link(name: str, secret: str) -> str:
-    label = quote(f"Anywhere for Tally:{name}")
-    return f"otpauth://totp/{label}?secret={secret}&issuer={quote('Anywhere for Tally')}"
+    label = quote(f"BooksAnywhere:{name}")
+    return f"otpauth://totp/{label}?secret={secret}&issuer={quote('BooksAnywhere')}"
 
 
 def main() -> None:

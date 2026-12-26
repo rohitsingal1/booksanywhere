@@ -29,4 +29,4 @@ sudo apt install cifs-utils
 docker compose -f compose.yml -f compose.windows-share.yml up -d
 ```
 
-If you change these values later, run `docker compose down` and `docker volume rm anywhere-for-tally_share`. That removes only the connection, not your files.
+If you change these values later, run `docker compose down` and `docker volume rm booksanywhere_share`. That removes only the connection, not your files.

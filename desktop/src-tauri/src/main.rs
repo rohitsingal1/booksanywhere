@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
-const DISTRO: &str = "AnywhereForTally";
+const DISTRO: &str = "BooksAnywhere";
 /// The Linux system this app needs, as written by wsl/build-root.sh. 2: Wine 11.
 const SYSTEM: &str = "2";
 /// The page turns this into an explanation and a way to choose another port.
@@ -80,7 +80,7 @@ fn read_settings(app: &AppHandle) -> Answer<Settings> {
         return serde_json::from_slice(&bytes).map_err(text);
     }
     // Not in Documents: OneDrive often syncs that, which is bad for open company files.
-    let base = app.path().home_dir().map_err(text)?.join("Anywhere for Tally");
+    let base = app.path().home_dir().map_err(text)?.join("BooksAnywhere");
     let dir = |name: &str| base.join(name).to_string_lossy().into_owned();
     Ok(Settings {
         data_dir: dir("data"),
@@ -102,7 +102,7 @@ fn save_settings(app: &AppHandle, s: &Settings) -> Answer<()> {
 
 /// Not inside the app's own folders: the uninstaller can delete those.
 fn disk_dir(app: &AppHandle) -> Answer<PathBuf> {
-    Ok(app.path().local_data_dir().map_err(text)?.join("AnywhereForTally-server"))
+    Ok(app.path().local_data_dir().map_err(text)?.join("BooksAnywhere-server"))
 }
 
 fn bundled(app: &AppHandle, name: &str) -> Answer<PathBuf> {
@@ -164,7 +164,7 @@ fn step(app: &AppHandle, message: &str) {
 /// Windows shows its own administrator prompt here.
 fn turn_on_wsl() -> Answer<()> {
     let script = "$p = Start-Process cmd.exe -Verb RunAs -Wait -PassThru -ArgumentList \
-                  '/c title Anywhere for Tally: turning on WSL & wsl.exe --install --no-distribution & wsl.exe --update'; exit 0";
+                  '/c title BooksAnywhere: turning on WSL & wsl.exe --install --no-distribution & wsl.exe --update'; exit 0";
     let done = quiet("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-Command", &format!("$ErrorActionPreference='Stop'; {script}")])
         .stdin(Stdio::null())
@@ -180,7 +180,7 @@ fn turn_on_wsl() -> Answer<()> {
 fn import(app: &AppHandle) -> Answer<()> {
     let system = bundled(app, "system.tar.gz")?;
     if !system.exists() {
-        return Err("The server files are missing. Run the Anywhere for Tally installer again.".into());
+        return Err("The server files are missing. Run the BooksAnywhere installer again.".into());
     }
     let disk = disk_dir(app)?;
     if disk.join("ext4.vhdx").exists() {
@@ -251,7 +251,7 @@ fn setup(app: AppHandle, settings: Settings, replace: bool) -> Answer<String> {
             return Err("The server has to be replaced first.".into());
         }
         if !bundled(&app, "system.tar.gz")?.exists() {
-            return Err("The new server files are missing. Run the Anywhere for Tally installer again.".into());
+            return Err("The new server files are missing. Run the BooksAnywhere installer again.".into());
         }
         step(&app, "Removing the old server…");
         stop_server(&app);
@@ -664,9 +664,9 @@ fn open_link(name: String) -> Answer<()> {
     let link = match name.as_str() {
         "site" => "https://apps.ecombites.com/",
         "whatsapp" => "https://chat.whatsapp.com/JXnb4ZMEYtU5R2rZ6OZtVe",
-        "email" => "mailto:exportnook@gmail.com?subject=Anywhere%20for%20Tally",
+        "email" => "mailto:exportnook@gmail.com?subject=BooksAnywhere",
         "exportnook" => "https://exportnook.com/",
-        "github" => "https://github.com/rohitsingal1/anywhere-for-tally",
+        "github" => "https://github.com/rohitsingal1/booksanywhere",
         _ => return Err("Unknown link.".into()),
     };
     tauri_plugin_opener::open_url(link, None::<&str>).map_err(text)
@@ -761,7 +761,7 @@ fn main() {
             let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
             let leave = MenuItem::with_id(app, "quit", "Stop the server and quit", true, None::<&str>)?;
             let mut tray = TrayIconBuilder::new()
-                .tooltip("Anywhere for Tally")
+                .tooltip("BooksAnywhere")
                 .menu(&Menu::with_items(app, &[&open, &leave])?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| if event.id() == "quit" { quit(app) } else { show(app) })

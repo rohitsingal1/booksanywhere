@@ -6,7 +6,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 chmod 777 "$work"
 for name in exclusive range; do x86_64-w64-mingw32-gcc "$here/$name.c" -o "$work/$name.exe"; done
-docker run --rm -i -v "$work:/t" --user tally -e HOME=/home/tally --entrypoint bash anywhere-for-tally <<'IN'
+docker run --rm -i -v "$work:/t" --user tally -e HOME=/home/tally --entrypoint bash booksanywhere <<'IN'
 export WINEDEBUG=-all
 for p in a b; do WINEPREFIX=/home/tally/$p wineboot -i >/dev/null 2>&1; WINEPREFIX=/home/tally/$p wineserver -w; done
 for test in exclusive range; do

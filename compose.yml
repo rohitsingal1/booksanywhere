@@ -1,9 +1,9 @@
-name: anywhere-for-tally
+name: booksanywhere
 
 services:
   app:
     build: .
-    image: anywhere-for-tally
+    image: booksanywhere
     restart: unless-stopped
     # Tally's licence is tied to the machine. Keep these fixed so the machine looks the same every time.
     hostname: tally

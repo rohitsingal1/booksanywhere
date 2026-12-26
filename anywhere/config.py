@@ -16,7 +16,7 @@ class Config:
     host: str = field(default_factory=lambda: os.environ.get("ANYWHERE_HOST") or "127.0.0.1")
     port: int = field(default_factory=lambda: int(os.environ.get("ANYWHERE_PORT") or 8080))
     # users.json and the per-session sockets live here. Never share this folder.
-    state_dir: Path = field(default_factory=lambda: _path("ANYWHERE_STATE", "~/.local/share/anywhere-for-tally"))
+    state_dir: Path = field(default_factory=lambda: _path("ANYWHERE_STATE", "~/.local/share/booksanywhere"))
     # One Wine prefix shared by everyone. See docs/how-it-works.md before changing this.
     prefix: Path = field(default_factory=lambda: _path("WINEPREFIX", "~/.wine"))
     # Drive letters shown inside Tally: T: = data, E: = exports, I: = installer.

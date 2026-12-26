@@ -18,7 +18,7 @@ So all sessions run in one prefix, as users of a Windows terminal server do. The
 
 ## Settings
 
-All settings are in `.env.example`. `TALLY_EXE` can name the program directly, for example `C:\Program Files\TallyPrime\tally.exe`, if the search picks the wrong one.
+All settings are in [`.env.example`](../.env.example). `TALLY_EXE` can name the program directly, for example `C:\Program Files\TallyPrime\tally.exe`, if the search picks the wrong one.
 
 ## Without Docker
 
