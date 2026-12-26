@@ -271,6 +271,15 @@ def test_finds_tally(config):
     assert sessions.find_installer() == r"I:\Setup.exe"
 
 
+def test_installer_in_a_read_only_folder_runs_from_a_copy(config, monkeypatch):
+    sessions = Sessions(config)
+    (config.installer_dir / "Setup.exe").write_text("setup")
+    assert sessions._runnable(r"I:\Setup.exe") == r"I:\Setup.exe"
+    monkeypatch.setattr("anywhere.sessions.os.access", lambda *_: False)
+    assert sessions._runnable(r"I:\Setup.exe") == r"C:\anywhere-setup\Setup.exe"
+    assert (sessions.setup_copy / "Setup.exe").read_text() == "setup"
+
+
 def test_read_only_screen_folder_in_wsl_is_covered(tmp_path, monkeypatch):
     def refuse(*_args):
         raise OSError(30, "Read-only file system")

@@ -6,7 +6,7 @@ Tally runs on one computer that you own. Everything else is just a browser. Your
 
 ![TallyPrime in a browser, in Educational mode with a demo company](docs/images/desktop.png)
 
-**[Download for Windows](https://apps.ecombites.com/#download)** · [Windows guide](docs/windows.md) · [WhatsApp community](https://chat.whatsapp.com/JXnb4ZMEYtU5R2rZ6OZtVe) · [Email](mailto:exportnook@gmail.com)
+**[Download for Windows](https://github.com/rohitsingal1/anywhere-for-tally/releases)** · [Windows guide](docs/windows.md) · [WhatsApp community](https://chat.whatsapp.com/JXnb4ZMEYtU5R2rZ6OZtVe) · [Email](mailto:exportnook@gmail.com)
 
 > **Status: beta.** TallyPrime 7.2.1 installs and runs in our tests in Educational mode, with two people at once. Licence activation hasn't been tested yet. Try it on a **copy** of your data first and please report what you find.
 
@@ -44,7 +44,7 @@ On a phone, carry on where you stopped, then turn it sideways:
 
 For 64-bit Windows 10 (2004 or later) or 11. No Docker and no Cloudflare account needed.
 
-1. [Download](https://apps.ecombites.com/#download) and run the installer, then press **Set up**. Windows may ask for permission and one restart.
+1. [Download](https://github.com/rohitsingal1/anywhere-for-tally/releases) and run the installer, then press **Set up**. Windows may ask for permission and one restart.
 2. Add an admin user. This is the name and password for the browser.
 3. Choose Tally's setup file, open the browser and install Tally.
 4. In Tally, set the company data path to `T:\`.

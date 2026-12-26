@@ -16,7 +16,8 @@ RUN dpkg --add-architecture i386 \
       winehq-stable=$WINE_VERSION wine-stable=$WINE_VERSION \
       wine-stable-amd64=$WINE_VERSION wine-stable-i386:i386=$WINE_VERSION \
  && rm -rf /var/lib/apt/lists/* \
- && userdel -r ubuntu 2>/dev/null; useradd --uid 1000 --create-home tally
+ && { userdel -r ubuntu 2>/dev/null || true; } \
+ && useradd --uid 1000 --create-home tally
 
 COPY anywhere /app/anywhere
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint

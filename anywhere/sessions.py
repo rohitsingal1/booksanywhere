@@ -13,6 +13,7 @@ import asyncio
 import logging
 import os
 import secrets
+import shutil
 import signal
 import time
 from dataclasses import dataclass, field
@@ -55,6 +56,7 @@ class Sessions:
         self.notes: dict[str, str] = {}  # what to tell a user whose Tally ended at once
         self._lock = asyncio.Lock()
         self.run_dir = config.state_dir / "run"
+        self.setup_copy = config.prefix / "drive_c" / "anywhere-setup"
 
     # ---- Wine set-up ----
 
@@ -130,6 +132,16 @@ class Sessions:
             return None
         return "I:\\" + max(programs, key=lambda path: path.stat().st_mtime).name
 
+    def _runnable(self, installer: str) -> str:
+        """Tally's installer refuses to start from a folder it can't write to, such as the
+        read-only one in compose.yml. Then run a copy on C:, removed when it closes."""
+        if os.access(self.config.installer_dir, os.W_OK):
+            return installer
+        name = installer.removeprefix("I:\\")
+        self.setup_copy.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(self.config.installer_dir / name, self.setup_copy / name)
+        return f"C:\\{self.setup_copy.name}\\{name}"
+
     # ---- Sessions ----
 
     async def start(
@@ -162,6 +174,8 @@ class Sessions:
             self.notes.pop(user, None)
             session = Session(user, width, height, installing)
             try:
+                if installing:
+                    program = await asyncio.to_thread(self._runnable, program)
                 await self._launch(session, program)
             except BaseException:
                 await self._clean_up(session)
@@ -287,6 +301,8 @@ class Sessions:
                 await process.wait()
         for path in self.run_dir.glob(f"{session.id}.*"):
             path.unlink(missing_ok=True)
+        if session.installing:
+            shutil.rmtree(self.setup_copy, ignore_errors=True)
         if self.active.get(session.user) is session:
             del self.active[session.user]
 
