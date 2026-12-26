@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Build the one-click Windows installer. Everything happens inside Docker; it asks for your sudo password.
+#   scripts/package.sh
+# Uses the ecombites-oms build image (Rust, Tauri, cargo-xwin, NSIS), so nothing is installed here.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+image="${BUILD_IMAGE:-ecombites-oms-dev:latest}"
+# Cloudflare's tunnel program, pinned by version and SHA-256 (as in ecombites-oms).
+cloudflared_version="2026.12.0"
+cloudflared_sha256="55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef"
+
+mkdir -p dist/stage dist/bundle
+exec > >(tee dist/build.log) 2>&1
+
+sudo docker image inspect "$image" >/dev/null 2>&1 || {
+  echo "Build image $image not found. Create it with: cd ../ecombites-oms && sudo docker compose build dev"
+  exit 1
+}
+
+echo "==> 1/3 The Linux system"
+if ! echo "$cloudflared_sha256  dist/stage/cloudflared" | sha256sum -c --quiet - >/dev/null 2>&1; then
+  curl -fSL --retry 3 -o dist/stage/cloudflared \
+    "https://github.com/cloudflare/cloudflared/releases/download/$cloudflared_version/cloudflared-linux-amd64"
+  echo "$cloudflared_sha256  dist/stage/cloudflared" | sha256sum -c --quiet -
+fi
+cp wsl/Dockerfile wsl/build-root.sh dist/stage/
+sudo docker build -t anywhere-for-tally-system dist/stage
+container=$(sudo docker create anywhere-for-tally-system true)
+sudo docker export "$container" > dist/stage/system.tar
+sudo docker rm "$container" >/dev/null
+printf '{"installed_bytes": %s}\n' "$(stat -c %s dist/stage/system.tar)" > dist/bundle/bundle.json
+gzip -c dist/stage/system.tar > dist/bundle/system.tar.gz
+tar --exclude=__pycache__ --owner=0 --group=0 --mode=a+rX -cf dist/bundle/server.tar anywhere
+ls -lh dist/bundle
+
+echo "==> 2/3 The Windows app and installer"
+sudo docker run --rm -i \
+  -v "$PWD:/workspace/repo" \
+  -v afa-target:/workspace/target \
+  -v afa-cargo-registry:/usr/local/cargo/registry \
+  -v afa-xwin:/home/dev/.cache/cargo-xwin \
+  -v afa-tauri:/home/dev/.cache/tauri \
+  "$image" bash -s <<'IN'
+set -euo pipefail
+cd /workspace/repo/desktop
+[ -f src-tauri/icons/icon.ico ] || cargo tauri icon ../anywhere/web/icon-512.png
+rustup target add x86_64-pc-windows-msvc
+# The Windows SDK and NSIS tools are downloaded on the first run, so a slow network can break it.
+for try in 1 2 3; do
+  cargo tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis </dev/null && break
+  [ "$try" = 3 ] && exit 1
+  echo "Build attempt $try failed. Trying again…"
+  sleep 10
+done
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
+mkdir -p "../dist/$version"
+cp "/workspace/target/x86_64-pc-windows-msvc/release/bundle/nsis/Anywhere for Tally_${version}_x64-setup.exe" \
+  "../dist/$version/anywhere-for-tally_${version}_x64-setup.exe"
+IN
+
+echo "==> 3/3 Checksums"
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' desktop/src-tauri/Cargo.toml)
+cd "dist/$version"
+sha256sum -- *.exe > SHA256SUMS.txt
+ls -lh
+echo "Done."

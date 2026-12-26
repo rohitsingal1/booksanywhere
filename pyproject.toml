@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anywhere-for-tally"
+description = "Use your own licensed Tally from any device with a browser"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = ["aiohttp>=3.9"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-aiohttp", "ruff"]
+
+[project.scripts]
+anywhere = "anywhere.cli:main"
+
+[tool.setuptools]
+packages = ["anywhere"]
+
+[tool.setuptools.dynamic]
+version = { attr = "anywhere.__version__" }
+
+[tool.setuptools.package-data]
+anywhere = ["web/*", "openbox.xml"]
+
+[tool.ruff]
+line-length = 115
+lint.select = ["E", "F", "I", "B", "UP", "ASYNC"]
+lint.ignore = ["ASYNC230", "ASYNC240"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

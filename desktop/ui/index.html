@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anywhere for Tally</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <h1>Anywhere for Tally</h1>
+      <span id="dot" aria-hidden="true"></span><strong id="status" role="status">Checking…</strong>
+      <span class="actions">
+        <button id="start" class="primary" hidden>Start</button>
+        <button id="stop" hidden>Stop</button>
+        <button id="browser" class="primary" hidden>Open in browser</button>
+      </span>
+    </div>
+    <div id="progress" hidden><progress id="bar" max="1" aria-labelledby="status"></progress><span id="elapsed"></span></div>
+    <nav id="tabs" role="tablist" hidden>
+      <button role="tab" id="tab-home" aria-controls="home">Home</button>
+      <button role="tab" id="tab-people" aria-controls="people">Users</button>
+      <button role="tab" id="tab-folders" aria-controls="folders">Folders</button>
+      <button role="tab" id="tab-outside" aria-controls="outside">Access from anywhere</button>
+      <button role="tab" id="tab-settings" aria-controls="settings">Settings</button>
+      <button role="tab" id="tab-about" aria-controls="about">Help and about</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div id="message" role="alert" hidden><pre id="log"></pre><button id="message-close" class="quiet">Close</button></div>
+    <div id="changed" class="notice" hidden>
+      <span>You changed a setting. It takes effect when the server restarts.</span>
+      <button id="apply">Restart server</button>
+    </div>
+
+    <section id="setup" class="card" hidden>
+      <h2>Set up this computer</h2>
+      <p id="space"></p>
+      <p class="hint">Windows may ask for permission and one restart. You need your own Tally licence and Tally's setup file.</p>
+      <p><button id="install" class="primary">Set up</button></p>
+    </section>
+
+    <section id="restart" class="card" hidden>
+      <h2>Restart Windows to finish</h2>
+      <p>Save your work first. After the restart, sign in and setup carries on by itself.</p>
+      <p class="row"><button id="restart-now" class="primary">Restart now</button><button id="retry">I have restarted</button></p>
+    </section>
+
+    <section id="old" class="card" hidden>
+      <h2>The server must be replaced</h2>
+      <p>The server on this PC is from an older version of this app, and TallyPrime can't run in it. Replacing it takes a few minutes.</p>
+      <p><b>This deletes</b> the Tally installed inside the server, its licence activation, and the users you added here. If you activated Tally there, surrender that licence first.</p>
+      <p><b>This keeps</b> your three folders (company data on T:, exports, setup files) and the Tally installed on Windows. Companies saved on drive C: inside the server are deleted.</p>
+      <p><button id="replace" class="danger">Replace the server</button></p>
+    </section>
+
+    <div id="home" role="tabpanel" aria-labelledby="tab-home" hidden>
+      <ol class="steps">
+        <li id="step-admin">
+          <div><h2>Add an admin user</h2><p id="admin-text"></p></div>
+          <button id="go-people">Add admin</button>
+        </li>
+        <li id="step-tally">
+          <div>
+            <h2>Install or update Tally</h2>
+            <p>Choose the setup file from Tally's website. It can be anywhere on this PC.</p>
+            <p id="picked" class="picked" hidden></p>
+            <p id="picked-next" hidden>In the browser, sign in as an admin and press <b>Run the Tally installer</b>. If a “File not found” box appears near the end, press OK: it is harmless.</p>
+          </div>
+          <span class="stack"><button id="tally">Choose file</button><button id="run-setup" class="primary" hidden>Open browser to install</button></span>
+        </li>
+        <li id="step-open">
+          <div><h2>Open Tally</h2><p>On this PC: <a href="#" id="address"></a><br>Sign in with a user you added here, not your Windows or Tally.NET login.</p></div>
+          <button id="open-tally">Open in browser</button>
+        </li>
+      </ol>
+      <p class="hint" id="why"></p>
+      <p class="hint">Closing this window keeps the server running. To quit, right-click the icon near the clock. The computer must stay on and awake.</p>
+    </div>
+
+    <div id="people" role="tabpanel" aria-labelledby="tab-people" hidden>
+      <div class="head"><div><h2>Users</h2><p class="hint">People who may sign in from a browser. At least one must be an admin.</p></div>
+        <button id="new-user" class="primary">Add user</button></div>
+      <table>
+        <thead><tr><th>Name</th><th>Role</th><th>Authenticator code</th><th><span class="sr">Actions</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="no-users" class="empty" hidden>No users yet. Add yourself first, as an admin.</p>
+      <p class="hint"><b>Admin:</b> can also install or update Tally and close other people's sessions. <b>Staff:</b> can use Tally and the exported files.</p>
+    </div>
+
+    <div id="folders" role="tabpanel" aria-labelledby="tab-folders" hidden>
+      <h2>Your folders inside Tally</h2>
+      <p>Tally runs in its own small system, so it can't see all of your PC. It sees only these three folders, each as a drive letter.</p>
+      <div class="maps">
+        <div class="map">
+          <div class="pc"><small>On this PC</small><h3>Company data</h3><code id="show-data_dir"></code>
+            <span class="row"><button data-pick="data_dir">Change</button><button data-open="data_dir" class="quiet">Open folder</button></span></div>
+          <span class="arrow" aria-label="appears as"></span>
+          <div class="drive"><b>T:</b><span>Your companies live here. Set Tally's data path to <code>T:\</code></span></div>
+        </div>
+        <div class="map">
+          <div class="pc"><small>On this PC</small><h3>Exported files</h3><code id="show-exports_dir"></code>
+            <span class="row"><button data-pick="exports_dir">Change</button><button data-open="exports_dir" class="quiet">Open folder</button></span></div>
+          <span class="arrow" aria-label="appears as"></span>
+          <div class="drive"><b>E:</b><span>Export PDF or Excel to <code>E:\</code> and it lands in this folder, and under Files in the browser</span></div>
+        </div>
+        <div class="map">
+          <div class="pc"><small>On this PC</small><h3>Tally setup files</h3><code id="show-installer_dir"></code>
+            <span class="row"><button data-pick="installer_dir">Change</button><button data-open="installer_dir" class="quiet">Open folder</button></span></div>
+          <span class="arrow" aria-label="appears as"></span>
+          <div class="drive"><b>I:</b><span>Used only for installing. “Choose file” on Home copies the setup file here for you</span></div>
+        </div>
+      </div>
+
+      <h2>Use your existing companies</h2>
+      <div class="guide">
+        <ol>
+          <li>Close Tally on Windows and take a backup.</li>
+          <li>Copy your company folders (named with numbers, like <code>10000</code>) into the Company data folder above.</li>
+          <li>Open Tally in the browser. On its first screen choose <b>Configure</b> and set <b>Company Data path</b> to <code>T:\</code>. If a company list is already showing, choose <b>Specify Path</b> and type <code>T:\</code>.</li>
+        </ol>
+        <figure>
+          <div class="mock" aria-hidden="true">
+            <div class="mock-top">Tally in your browser</div>
+            <div class="mock-box"><b>Application Startup</b>
+              <span>Country</span><span>India</span>
+              <span class="mark">Company Data path</span><span class="mark">T:\</span></div>
+          </div>
+          <figcaption>What it should look like (drawing)</figcaption>
+        </figure>
+      </div>
+      <p class="warn">Don't leave the path on <code>C:\</code>. That is inside the server, not on your PC: you can't see it in Windows, and it is deleted with the server.</p>
+      <p class="warn">Don't open the same company here and in Tally on Windows at the same time.</p>
+    </div>
+
+    <div id="outside" role="tabpanel" aria-labelledby="tab-outside" hidden>
+      <div class="card">
+        <label class="switch"><span><b>Access from anywhere</b><br><span class="hint">Get a web address that works on your phone or any computer, through Cloudflare. No account needed.</span></span>
+          <input id="share" type="checkbox" role="switch"></label>
+        <p id="share-why" class="warn" hidden></p>
+        <div id="link" hidden>
+          <p id="link-text" role="status"></p>
+          <p class="row" id="link-row"><code id="link-url"></code><button id="link-copy">Copy address</button></p>
+        </div>
+      </div>
+      <h2>Good to know</h2>
+      <ul class="plain">
+        <li><b>The address changes</b> each time the server or this switch restarts. Copy the new one and send it to your team. If it doesn't open at first, try again after a minute.</li>
+        <li><b>Everyone needs an authenticator code</b> to sign in from outside, besides the password. Turn it on under Users, Edit. <span id="without"></span></li>
+        <li><b>Share the address only with your team.</b> Anyone who has it can see the sign-in page. Switch it off when you don't need it.</li>
+        <li>Cloudflare passes the traffic on and could technically read it. This free service has no uptime promise.</li>
+        <li>For a fixed address on your own domain, use a Cloudflare Tunnel token in Settings instead.</li>
+      </ul>
+    </div>
+
+    <div id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <h2>Settings</h2>
+      <div class="field">
+        <label for="port">Port</label><input id="port" type="number" min="1024" max="65535">
+        <p class="hint">The number at the end of the address: <code id="port-address"></code>. Two programs can't share a port. If the server won't start or the page doesn't open, choose another, such as 8081 or 8090.
+          If you use Cloudflare, change the port there too.</p>
+      </div>
+      <div class="field">
+        <label for="max_sessions">People at once</label><input id="max_sessions" type="number" min="1" max="50">
+        <p class="hint">How many may have Tally open together. Match your Tally licence.</p>
+      </div>
+      <div class="field">
+        <label for="tunnel_token">Cloudflare Tunnel token</label><input id="tunnel_token" type="password" autocomplete="off">
+        <p class="hint">Optional: a fixed address on your own domain, instead of the switch under Access from anywhere. In Cloudflare, set the service to <code id="tunnel-address"></code> and add an Access application for the address first.</p>
+      </div>
+      <div class="field">
+        <span>Start with Windows</span><label class="check"><input id="autostart" type="checkbox"> Start the server when I sign in</label>
+      </div>
+    </div>
+
+    <div id="about" role="tabpanel" aria-labelledby="tab-about" hidden>
+      <div class="card">
+        <h2>Free, with your support</h2>
+        <p>This app is free and open source. To keep building it I need the community: feedback, bug reports and ideas. Without community support, it is hard to keep moving forward.</p>
+        <p class="row"><button class="whatsapp" data-link="whatsapp">Join the WhatsApp community</button><button data-link="email">Send an email</button></p>
+        <p class="hint">Email: <code>exportnook@gmail.com</code>. Please leave out passwords, licence details and company data.</p>
+      </div>
+      <div class="card">
+        <h2>Rohit Singal</h2>
+        <p>Builds software for online sellers and exporters, from Bangalore.</p>
+        <p class="row"><button data-link="site">More free apps: apps.ecombites.com</button><button data-link="exportnook">ExportNook</button><button data-link="github">Source code and guide</button></p>
+      </div>
+      <p class="hint">Anywhere for Tally <span id="version"></span>, MIT licence. An independent project, not affiliated with or endorsed by Tally Solutions. Tally and TallyPrime are their trademarks.</p>
+    </div>
+  </main>
+
+  <footer><span>Free software by Rohit Singal</span><span>
+    <button data-link="site">ecombites apps</button> · <button data-link="whatsapp">WhatsApp community</button> · <button data-link="email">Email</button></span></footer>
+
+  <dialog id="user-dialog">
+    <form id="user">
+      <h2 id="user-title"></h2>
+      <label>Name<input id="name" required maxlength="31" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*" autocomplete="off" title="Letters, numbers, - and _"></label>
+      <label><span id="password-label"></span><input id="password" type="password" minlength="10" autocomplete="new-password"></label>
+      <label class="check"><input id="admin" type="checkbox"> Admin</label>
+      <p class="hint" id="admin-hint"></p>
+      <label class="check"><input id="two_factor" type="checkbox"> Ask for an authenticator app code too</label>
+      <p class="hint">After Save you scan a QR code with the app and type the code it shows.</p>
+      <p class="error" id="user-error" role="alert"></p>
+      <p class="row end"><button type="button" data-close>Cancel</button><button class="primary">Save</button></p>
+    </form>
+  </dialog>
+
+  <dialog id="code-dialog" aria-labelledby="code-title">
+    <h2 id="code-title"></h2>
+    <p>Open Google Authenticator, Microsoft Authenticator or a similar app on that person's phone, choose to add an account, and scan this:</p>
+    <div id="code-qr"></div>
+    <p>Can't scan? Type this key instead: <code id="code-key"></code></p>
+    <form id="code-form">
+      <label>Then type the 6-digit code the app shows
+        <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" required></label>
+      <p class="error" id="code-error" role="alert"></p>
+      <p class="hint">If the phone is lost later, edit the user, turn the code off and save, then turn it on again.</p>
+      <p class="row end"><button type="button" data-close>Cancel</button><button class="primary">Confirm</button></p>
+    </form>
+  </dialog>
+
+  <dialog id="ask">
+    <h2 id="ask-title"></h2><p id="ask-text"></p>
+    <p class="row end"><button data-close>Cancel</button><button id="ask-yes" class="danger"></button></p>
+  </dialog>
+
+  <dialog id="port-dialog">
+    <form id="port-form">
+      <h2>Port <span id="port-old"></span> is not available</h2>
+      <p>Another program on this PC is using it, or Windows keeps it for itself. Nothing is broken: choose another port and start again.</p>
+      <label>New port<input id="port-new" type="number" min="1024" max="65535" required></label>
+      <p class="hint" id="port-hint"></p>
+      <p class="row end"><button type="button" data-close>Cancel</button><button class="primary">Use this port and start</button></p>
+    </form>
+  </dialog>
+  <input id="data_dir" type="hidden"><input id="exports_dir" type="hidden"><input id="installer_dir" type="hidden">
+  <script src="app.js"></script>
+</body>
+</html>

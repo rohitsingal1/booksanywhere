@@ -1,0 +1,48 @@
+name: anywhere-for-tally
+
+services:
+  app:
+    build: .
+    image: anywhere-for-tally
+    restart: unless-stopped
+    # Tally's licence is tied to the machine. Keep these fixed so the machine looks the same every time.
+    hostname: tally
+    mac_address: ${MAC_ADDRESS:-02:42:ac:54:41:01}
+    # This machine only. The tunnel reaches the app inside Docker, not through this port.
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Asia/Kolkata}
+      MAX_SESSIONS: ${MAX_SESSIONS:-1}
+      LOGIN_HOURS: ${LOGIN_HOURS:-12}
+      TALLY_EXE: ${TALLY_EXE:-}
+    volumes:
+      - home:/home/tally
+      - ${DATA_DIR:-./data}:/data
+      - ${EXPORTS_DIR:-./exports}:/exports
+      - ${INSTALLER_DIR:-./installer}:/installer:ro
+    shm_size: 256m
+    security_opt:
+      - no-new-privileges:true
+
+  # Permanent address on your own domain: docker compose --profile tunnel up -d
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [app]
+
+  # Random trycloudflare.com address for a quick trial: docker compose --profile trial up
+  trial:
+    profiles: [trial]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://app:8080
+    depends_on: [app]
+
+volumes:
+  home:

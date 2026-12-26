@@ -1,0 +1,20 @@
+# Use this when the Tally data folder is on a Windows PC (or Samba server) on your network:
+#   docker compose -f compose.yml -f compose.windows-share.yml up -d
+# Read docs/data-on-windows.md first. Linux hosts only.
+services:
+  app:
+    volumes: !override
+      - home:/home/tally
+      - share:/data
+      - ${EXPORTS_DIR:-./exports}:/exports
+      - ${INSTALLER_DIR:-./installer}:/installer:ro
+
+volumes:
+  share:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: ${SMB_SHARE:?Set SMB_SHARE in .env, for example //192.168.1.10/TallyData}
+      # cache=none: always read what other PCs just wrote.
+      # Never add "nobrl": it stops file locks from reaching the server.
+      o: "username=${SMB_USER:?Set SMB_USER in .env},password=${SMB_PASSWORD:?Set SMB_PASSWORD in .env},uid=${PUID:-1000},gid=${PGID:-1000},vers=3.0,cache=none,nocase,file_mode=0660,dir_mode=0770"
