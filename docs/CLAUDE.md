@@ -14,6 +14,7 @@ Read first: [development.md](development.md) (layout, checks, release, rules lea
 - Never commit secrets or private email addresses. The public contact is the one in the README.
 - Before you push: `ruff check .`, `ruff format --check .` and `pytest`. After changes to sessions or the browser pages, also the browser test.
 - Say plainly what was tested, and what wasn't.
+- Keep disk use low: only the two newest builds in `dist/`, and clear your own temporary files when a piece of work is finished.
 - Keep these documents up to date. All of them live in `docs/`, except the README.
 
 ## Other places

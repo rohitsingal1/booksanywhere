@@ -19,7 +19,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Release
 
 1. Raise the version in `anywhere/__init__.py`, `desktop/src-tauri/Cargo.toml`, `Cargo.lock` and `tauri.conf.json`. All must match.
-2. `scripts/package.sh` builds `dist/<version>/booksanywhere_<version>_x64-setup.exe` in Docker. It asks for the sudo password and needs the `ecombites-oms-dev` image, or another one with Rust, Tauri, cargo-xwin and NSIS named in `BUILD_IMAGE`.
+2. `scripts/package.sh` builds `dist/<version>/booksanywhere_<version>_x64-setup.exe` in Docker. It asks for the sudo password and needs the `ecombites-oms-dev` image, or another one with Rust, Tauri, cargo-xwin and NSIS named in `BUILD_IMAGE`. Only the two newest builds are kept.
 3. Install it on a Windows PC and try it with the real Tally.
 4. `scripts/github-release.sh <version>` publishes it on GitHub.
 
@@ -31,6 +31,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **`cloudflared` quick tunnels run with `--config /dev/null`.** Otherwise a config file on the computer overrides `--url`, and every page is a 404.
 - **A new tunnel address is shown 15 seconds after it connects.** Looking it up earlier makes the "not found" answer stick for a minute.
 - **Through a `trycloudflare.com` address only users with an authenticator code may sign in.**
+- **The Windows download is kept small** by `wsl/trim.sh` (removes unused packages by force, so `apt` is broken in there afterwards) and by xz. The app turns the `.tar.xz` back into a plain `.tar` for WSL, because older versions of WSL can't read xz. After changing the list, try installing Tally, opening a company, and exporting to PDF and Excel.
+- **An app update keeps the old Linux system.** Only a first setup, or a raised `SYSTEM` number, installs the new one.
 - **Full screen means the whole page,** not only the Tally area. On PCs with a touchscreen noVNC draws the mouse pointer outside that area, and it vanishes.
 - **The web pages must link to the source code.** The AGPL asks for that.
 - The stand-in in `tests/e2e` doesn't behave like Tally in everything. Test changes to installing or starting with the real one.

@@ -26,6 +26,8 @@ const PORT_IN_USE: &str = "PORT_IN_USE";
 /// Rough allowances for what the installer can't measure: Tally with its Wine files, and WSL.
 const TALLY_BYTES: u64 = 1_000_000_000;
 const WSL_BYTES: u64 = 500_000_000;
+/// The part of the progress bar for unpacking; the rest is for WSL.
+const UNPACKING: f64 = 0.3;
 
 type Answer<T> = Result<T, String>;
 
@@ -177,8 +179,24 @@ fn turn_on_wsl() -> Answer<()> {
     }
 }
 
+/// Not every WSL can read .xz files, so give it a plain .tar. `progress` gets the bytes written so far.
+fn unpack(packed: &Path, plain: &Path, mut progress: impl FnMut(u64)) -> std::io::Result<()> {
+    let mut from = lzma_rust2::XzReader::new(BufReader::with_capacity(1 << 20, File::open(packed)?), false);
+    let mut to = File::create(plain)?;
+    let (mut buffer, mut done) = (vec![0; 1 << 20], 0);
+    loop {
+        let size = from.read(&mut buffer)?;
+        if size == 0 {
+            return to.sync_all();
+        }
+        to.write_all(&buffer[..size])?;
+        done += size as u64;
+        progress(done);
+    }
+}
+
 fn import(app: &AppHandle) -> Answer<()> {
-    let system = bundled(app, "system.tar.gz")?;
+    let system = bundled(app, "system.tar.xz")?;
     if !system.exists() {
         return Err("The server files are missing. Run the BooksAnywhere installer again.".into());
     }
@@ -190,18 +208,35 @@ fn import(app: &AppHandle) -> Answer<()> {
         ));
     }
     fs::create_dir_all(&disk).map_err(text)?;
+    let plain = disk.with_extension("tar");
+    let (total, mut shown) = (system_bytes(app).max(1), 0);
+    let unpacked = unpack(&system, &plain, |done| {
+        let percent = done * 100 / total;
+        if percent > shown {
+            shown = percent;
+            let _ = app.emit("progress", percent as f64 / 100.0 * UNPACKING);
+        }
+    });
+    let result = unpacked.map_err(|e| format!("The server files could not be unpacked: {e}")).and_then(|()| {
+        import_tar(app, &disk, &plain, total)
+    });
+    let _ = fs::remove_file(&plain);
+    result
+}
+
+fn import_tar(app: &AppHandle, disk: &Path, plain: &Path, total: u64) -> Answer<()> {
     // wsl.exe reports no progress, so watch the server's disk grow towards its known size.
-    let (file, total) = (disk.join("ext4.vhdx"), system_bytes(app).max(1));
+    let file = disk.join("ext4.vhdx");
     let (done, finished) = mpsc::channel::<()>();
     let watcher = app.clone();
     let watch = std::thread::spawn(move || {
         while finished.recv_timeout(Duration::from_millis(500)) == Err(RecvTimeoutError::Timeout) {
             let size = fs::metadata(&file).map_or(0, |m| m.len());
-            let _ = watcher.emit("progress", (size as f64 / total as f64).min(0.99));
+            let _ = watcher.emit("progress", (UNPACKING + (1.0 - UNPACKING) * size as f64 / total as f64).min(0.99));
         }
     });
-    let (disk, system) = (disk.to_string_lossy(), system.to_string_lossy());
-    let result = wsl(&["--import", DISTRO, &disk, &system, "--version", "2"], None).map(|_| ());
+    let (disk, plain) = (disk.to_string_lossy(), plain.to_string_lossy());
+    let result = wsl(&["--import", DISTRO, &disk, &plain, "--version", "2"], None).map(|_| ());
     drop(done);
     let _ = watch.join();
     result
@@ -225,7 +260,8 @@ fn system_bytes(app: &AppHandle) -> u64 {
 
 fn need_bytes(app: &AppHandle) -> u64 {
     let missing = if wsl(&["--version"], None).is_ok() { 0 } else { WSL_BYTES };
-    system_bytes(app) + TALLY_BYTES + missing
+    // Twice: during setup there is the unpacked .tar and the server made from it.
+    2 * system_bytes(app) + TALLY_BYTES + missing
 }
 
 fn free_bytes(app: &AppHandle) -> u64 {
@@ -250,7 +286,7 @@ fn setup(app: AppHandle, settings: Settings, replace: bool) -> Answer<String> {
         if !replace {
             return Err("The server has to be replaced first.".into());
         }
-        if !bundled(&app, "system.tar.gz")?.exists() {
+        if !bundled(&app, "system.tar.xz")?.exists() {
             return Err("The new server files are missing. Run the BooksAnywhere installer again.".into());
         }
         step(&app, "Removing the old server…");
@@ -269,7 +305,7 @@ fn setup(app: AppHandle, settings: Settings, replace: bool) -> Answer<String> {
     match import(&app) {
         Ok(()) => {
             // Free the space of the packed copy. Running the installer again brings it back.
-            let _ = fs::remove_file(bundled(&app, "system.tar.gz")?);
+            let _ = fs::remove_file(bundled(&app, "system.tar.xz")?);
             settings.asked_for_wsl = false;
             save_settings(&app, &settings)?;
             let _ = app.autolaunch().enable();
@@ -785,7 +821,7 @@ fn main() {
                 }
                 if ready {
                     // An app update brings the packed system again; it is only needed for a first setup.
-                    if let Ok(packed) = bundled(&app, "system.tar.gz") {
+                    if let Ok(packed) = bundled(&app, "system.tar.xz") {
                         let _ = fs::remove_file(packed);
                     }
                     if let Err(error) = read_settings(&app).and_then(|s| start_server(&app, &s)) {

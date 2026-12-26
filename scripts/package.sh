@@ -23,13 +23,15 @@ if ! echo "$cloudflared_sha256  dist/stage/cloudflared" | sha256sum -c --quiet -
     "https://github.com/cloudflare/cloudflared/releases/download/$cloudflared_version/cloudflared-linux-amd64"
   echo "$cloudflared_sha256  dist/stage/cloudflared" | sha256sum -c --quiet -
 fi
-cp wsl/Dockerfile wsl/build-root.sh dist/stage/
+cp wsl/Dockerfile wsl/build-root.sh wsl/trim.sh dist/stage/
 sudo docker build -t booksanywhere-system dist/stage
 container=$(sudo docker create booksanywhere-system true)
 sudo docker export "$container" > dist/stage/system.tar
 sudo docker rm "$container" >/dev/null
 printf '{"installed_bytes": %s}\n' "$(stat -c %s dist/stage/system.tar)" > dist/bundle/bundle.json
-gzip -c dist/stage/system.tar > dist/bundle/system.tar.gz
+rm -f dist/bundle/system.tar.gz   # from versions before 0.2.2; everything in bundle/ goes into the installer
+echo "Compressing. This takes a minute or two…"
+xz -T4 -9e --lzma2=dict=64MiB -c dist/stage/system.tar > dist/bundle/system.tar.xz
 tar --exclude=__pycache__ --owner=0 --group=0 --mode=a+rX -cf dist/bundle/server.tar anywhere
 ls -lh dist/bundle
 
@@ -63,4 +65,13 @@ version=$(sed -n 's/^version = "\(.*\)"/\1/p' desktop/src-tauri/Cargo.toml)
 cd "dist/$version"
 sha256sum -- *.exe > SHA256SUMS.txt
 ls -lh
+
+cd ../..
+echo "==> Cleaning up: only the two newest builds stay"
+rm -f dist/stage/system.tar
+find dist -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | head -n -2 | while read -r old; do
+  echo "Removing $old"
+  rm -r -- "$old"
+done
+sudo docker image prune -f --filter label=project=booksanywhere-system >/dev/null   # earlier, now unnamed copies
 echo "Done."

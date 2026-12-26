@@ -53,6 +53,7 @@ apt-get purge -y binutils-mingw-w64-x86-64 binutils-mingw-w64-i686 curl
 find /opt/wine-stable -name '*.a' -delete
 rm -rf /opt/wine-stable/include
 apt-get autoremove -y --purge
+sh /tmp/trim.sh   # last use of apt and dpkg
 
 userdel -r ubuntu 2>/dev/null || true
 useradd --uid 1000 --create-home --shell /bin/sh tally
