@@ -283,6 +283,35 @@ def test_finds_tally(config):
     assert sessions.find_installer() == r"I:\Setup.exe"
 
 
+@pytest.mark.parametrize("folder", ["Accounts", "Program Files/Our Books 2026", "users/Public/My Tally"])
+def test_finds_tally_in_any_folder_on_c(config, folder):
+    place = config.prefix / "drive_c" / folder
+    place.mkdir(parents=True)
+    (place / "tally.exe").touch()
+    (place / "tally.ini").write_text(f"Export Path=C:\\{folder.replace('/', chr(92))}\n")
+    sessions = Sessions(config)
+    sessions._map_drives()
+    [program] = sessions.find_versions()
+    sessions._connect_folders(program, 1)
+    assert (place / "tally.ini").read_text() == "Export Path=E:\\\n"
+
+
+def test_tally_on_other_drives(config):
+    sessions = Sessions(config)
+    # Everyone can upload to E:, so nothing there may be offered as Tally.
+    (config.exports_dir / "tally.exe").touch()
+    assert sessions.find_versions() == []
+    near, far = config.data_dir / "Tally", config.data_dir / "a" / "b" / "c" / "d"
+    for place in (near, far):
+        place.mkdir(parents=True)
+        (place / "tally.exe").touch()
+    assert sessions.find_versions() == [r"T:\Tally\tally.exe"]
+    installed = config.prefix / "drive_c" / "Tally"
+    installed.mkdir()
+    (installed / "tally.exe").touch()
+    assert sessions.find_versions() == [r"C:\Tally\tally.exe"]
+
+
 def test_installer_in_a_read_only_folder_runs_from_a_copy(config, monkeypatch):
     sessions = Sessions(config)
     (config.installer_dir / "Setup.exe").write_text("setup")
@@ -355,3 +384,72 @@ def test_a_key_is_saved_only_after_a_right_code(tmp_path, monkeypatch, capsys):
     assert users.check("rohit", PASSWORD) == "ok"
     run("confirm", "rohit", line=f"{made['key']} {code}")
     assert users.check("rohit", PASSWORD) == "code" and users.check("rohit", PASSWORD, code) == "ok"
+
+
+INI = (
+    ";;Specify location of Data files\r\nData=C:\\Users\\Public\\TallyPrime\\data\r\n"
+    ";;Export Path=old\r\nConfig=C:\\Program Files\\TallyPrime\r\n"
+    "Export Path=C:\\Program Files\\TallyPrime\r\nWidth=1536"
+)
+
+
+@pytest.fixture
+def tally(config):
+    """A newly installed Tally, and a function that prepares it like opening it does."""
+    sessions = Sessions(config)
+    sessions._map_drives()
+    folder = config.prefix / "drive_c" / "Program Files" / "TallyPrime"
+    folder.mkdir(parents=True)
+    ini = folder / "Tally.ini"
+    ini.write_bytes(INI.encode())
+
+    def opened(versions=1):
+        sessions._connect_folders(r"C:\Program Files\TallyPrime\tally.exe", versions)
+        return ini.read_bytes().decode()
+
+    opened.ini = ini
+    return opened
+
+
+def test_new_tally_gets_our_folders_once(tally):
+    wanted = INI.replace(r"Data=C:\Users\Public\TallyPrime\data", "Data=T:\\").replace(
+        "\nExport Path=C:\\Program Files\\TallyPrime", "\nExport Path=E:\\"
+    )
+    assert tally() == wanted
+    assert tally.ini.with_name("tally.ini.original").read_bytes().decode() == INI
+    # What people choose afterwards stays, even if it is what Tally started with.
+    tally.ini.write_bytes(INI.encode())
+    assert tally() == INI
+
+
+def test_tally_folders_that_someone_chose_stay(tally):
+    chosen = INI.replace(r"C:\Users\Public\TallyPrime\data", r"T:\2026").replace(
+        "\nExport Path=C:\\Program Files\\TallyPrime", "\nExport Path=T:\\out"
+    )
+    tally.ini.write_bytes(chosen.encode())
+    assert tally() == chosen
+
+
+def test_companies_on_c_do_not_disappear(tally, config):
+    (config.prefix / "drive_c" / "users" / "Public" / "TallyPrime" / "Data" / "10000").mkdir(parents=True)
+    text = tally()
+    assert "Data=C:\\Users" in text and "Export Path=E:\\" in text
+
+
+def test_second_version_does_not_open_the_companies_of_the_first(tally):
+    text = tally(versions=2)
+    assert "Data=C:\\Users" in text and "Export Path=E:\\" in text
+
+
+def test_drives_that_are_not_ours_are_not_used(tally, config, tmp_path):
+    drive = config.prefix / "dosdevices" / "e:"
+    drive.unlink()
+    drive.symlink_to(tmp_path)
+    assert "Export Path=C:" in tally()
+
+
+def test_tally_opens_without_an_ini(tally):
+    tally.ini.unlink()
+    with pytest.raises(FileNotFoundError):
+        tally()  # the test can't read it; connecting itself had nothing to do
+    assert not tally.ini.with_name("tally.ini.original").exists()

@@ -100,13 +100,13 @@
           <div class="pc"><small>On this PC</small><h3>Company data</h3><code id="show-data_dir"></code>
             <span class="row"><button data-pick="data_dir">Change</button><button data-open="data_dir" class="quiet">Open folder</button></span></div>
           <span class="arrow" aria-label="appears as"></span>
-          <div class="drive"><b>T:</b><span>Your companies live here. Set Tally's data path to <code>T:\</code></span></div>
+          <div class="drive"><b>T:</b><span>Your companies live here. A new Tally is set to <code>T:\</code> by itself</span></div>
         </div>
         <div class="map">
           <div class="pc"><small>On this PC</small><h3>Exported files</h3><code id="show-exports_dir"></code>
             <span class="row"><button data-pick="exports_dir">Change</button><button data-open="exports_dir" class="quiet">Open folder</button></span></div>
           <span class="arrow" aria-label="appears as"></span>
-          <div class="drive"><b>E:</b><span>Export PDF or Excel to <code>E:\</code> and it lands in this folder, and under Files in the browser</span></div>
+          <div class="drive"><b>E:</b><span>Exports to <code>E:\</code>, such as PDF or Excel, land in this folder, and under Files in the browser</span></div>
         </div>
         <div class="map">
           <div class="pc"><small>On this PC</small><h3>Tally setup files</h3><code id="show-installer_dir"></code>
@@ -121,7 +121,7 @@
         <ol>
           <li><span data-on="windows">Close Tally on Windows and take a backup.</span><span data-on="linux">On the PC that has Tally now, take a backup and close Tally.</span></li>
           <li>Copy your company folders (named with numbers, like <code>10000</code>) into the Company data folder above.</li>
-          <li>Open Tally in the browser. On its first screen choose <b>Configure</b> and set <b>Company Data path</b> to <code>T:\</code>. If a company list is already showing, choose <b>Specify Path</b> and type <code>T:\</code>.</li>
+          <li>Open Tally in the browser. They should be listed. If not, choose <b>Configure</b> on its first screen and set <b>Company Data path</b> to <code>T:\</code>. If another company list is already showing, choose <b>Specify Path</b> and type <code>T:\</code>.</li>
         </ol>
         <figure>
           <div class="mock" aria-hidden="true">
@@ -133,7 +133,7 @@
           <figcaption>What it should look like (drawing)</figcaption>
         </figure>
       </div>
-      <p class="warn">Don't leave the path on <code>C:\</code>. That is inside the server, not on your PC: it is hidden from you<span data-on="windows">, and it is deleted with the server</span>.</p>
+      <p class="warn">Don't use a path on <code>C:\</code>. That is inside the server, not on your PC: it is hidden from you<span data-on="windows">, and it is deleted with the server</span>.</p>
       <p class="warn">Don't open the same company here and in Tally on <span data-on="windows">Windows</span><span data-on="linux">another PC</span> at the same time.</p>
     </div>
 

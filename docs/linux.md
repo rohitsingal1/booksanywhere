@@ -32,7 +32,7 @@ docker compose exec app anywhere user add owner --admin --2fa
 1. Open <http://localhost:8080>, sign in and choose **Run the Tally installer**. If a "File not found" box appears near the end, press OK: Tally only wanted to refresh the desktop icons.
 2. When it finishes, go **Home** and choose **Open Tally**. If the installer is still open, choose **Force close** first.
 3. Set up the licence once; it applies to every user. For Gold, pick *Use License from Network* and type the licence server's IP address and port.
-4. Point Tally's data path at drive **T:**.
+4. Check that Tally's data path is `T:\`. It is set the first time you open Tally; if it isn't, set it there.
 
 If your data is on a Windows PC, read [data-on-windows.md](data-on-windows.md) first.
 

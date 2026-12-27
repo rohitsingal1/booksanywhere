@@ -47,7 +47,7 @@ For 64-bit Windows 10 (2004 or later) or 11. No Docker and no Cloudflare account
 1. [Download](https://github.com/rohitsingal1/booksanywhere/releases) and run the installer, then press **Set up**. Windows may ask for permission and one restart.
 2. Add an admin user. This is the name and password for the browser.
 3. Choose Tally's setup file, open the browser and install Tally.
-4. In Tally, set the company data path to `T:\`.
+4. Open Tally. Its company data path should already be `T:\`, your own folder. If not, set it.
 5. For use outside the office, turn on the authenticator code for each user, then the switch **Access from anywhere**.
 
 A fixed address on your own domain is **optional**. Details: [docs/windows.md](docs/windows.md). To build the installer yourself, run `scripts/package.sh`.

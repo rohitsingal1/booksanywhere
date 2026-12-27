@@ -187,7 +187,9 @@ function applyZoom() {
   rfb.dragViewport = actual && touch;
 }
 const toggle = (button) => button.setAttribute("aria-pressed", button.getAttribute("aria-pressed") !== "true");
-$("zoom").onclick = () => { toggle($("zoom")); applyZoom(); };
+// A clicked button keeps the keyboard until Tally gets it back.
+const resume = () => { if (!touch) rfb?.focus(); };
+$("zoom").onclick = () => { toggle($("zoom")); applyZoom(); resume(); };
 
 $("full").onclick = async () => {
   if (document.fullscreenElement) return document.exitFullscreen();
@@ -236,7 +238,7 @@ for (const [label, key, title, mod] of KEYS) {
   button.onclick = () => MODS[label] ? toggle(button) : send(typeof key === "string" ? key.charCodeAt(0) : key, mod ? [mod] : []);
   $("keys").append(button);
 }
-$("keys-toggle").onclick = () => { toggle($("keys-toggle")); $("keys").hidden = !$("keys").hidden; };
+$("keys-toggle").onclick = () => { toggle($("keys-toggle")); $("keys").hidden = !$("keys").hidden; resume(); };
 if (touch) $("keys-toggle").click();
 
 // ---- Phone keyboard ----
@@ -301,6 +303,7 @@ const fileError = (error) => { $("files-error").textContent = error.message; };
 const showFiles = () => { $("files-error").textContent = ""; $("files").showModal(); listFiles().catch(fileError); };
 $("show-files").onclick = $("files-top").onclick = showFiles;
 $("files-close").onclick = () => $("files").close();
+$("files").addEventListener("close", resume);
 $("upload").onchange = async (event) => {
   const [file] = event.target.files;
   if (!file) return;

@@ -19,6 +19,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from anywhere import tally_ini
 from anywhere.config import Config
 
 log = logging.getLogger("anywhere")
@@ -113,17 +114,13 @@ class Sessions:
     # ---- Finding programs ----
 
     def find_versions(self) -> list[str]:
-        """Windows path of every installed tally.exe, the most recently installed first."""
+        """Windows path of every installed tally.exe, the most recently installed first.
+
+        Its folder can have any name. Never look on E:, because everyone who signs in can
+        put files there. T: may belong to a Tally on another computer, so it comes last."""
         if self.config.tally_exe:
             return [self.config.tally_exe]
-        root = self.config.prefix / "drive_c"
-        found: list[Path] = []
-        for folder, names, files in os.walk(root):
-            if Path(folder) == root:
-                names[:] = [name for name in names if name.lower() not in ("windows", "users")]
-            found += [Path(folder, name) for name in files if name.lower() == "tally.exe"]
-        found.sort(key=lambda path: path.stat().st_mtime, reverse=True)
-        return ["C:\\" + str(path.relative_to(root)).replace("/", "\\") for path in found]
+        return _programs("C", self.config.prefix / "drive_c") or _programs("T", self.config.data_dir, deepest=3)
 
     def find_installer(self) -> str | None:
         folder = self.config.installer_dir
@@ -131,6 +128,20 @@ class Sessions:
         if not programs:
             return None
         return "I:\\" + max(programs, key=lambda path: path.stat().st_mtime).name
+
+    def _connect_folders(self, program: str, versions: int) -> None:
+        """Tally works without this too, so a problem here must not stop it from opening."""
+        drives = self.config.prefix / "dosdevices"
+        try:
+            tally_ini.connect(
+                program,
+                self.config.prefix / "drive_c",
+                # Another version must not open, and perhaps convert, the companies of the first by itself.
+                data=versions == 1 and (drives / "t:").resolve() == self.config.data_dir.resolve(),
+                exports=(drives / "e:").resolve() == self.config.exports_dir.resolve(),
+            )
+        except OSError:
+            log.exception("Tally's folders could not be set")
 
     def _runnable(self, installer: str) -> str:
         """Tally's installer refuses to start from a folder it can't write to, such as the
@@ -176,6 +187,8 @@ class Sessions:
             try:
                 if installing:
                     program = await asyncio.to_thread(self._runnable, program)
+                elif not self.active and program[:2].upper() == "C:":  # Tally reads them only at its start
+                    await asyncio.to_thread(self._connect_folders, program, len(versions))
                 await self._launch(session, program)
             except BaseException:
                 await self._clean_up(session)
@@ -305,6 +318,19 @@ class Sessions:
             shutil.rmtree(self.setup_copy, ignore_errors=True)
         if self.active.get(session.user) is session:
             del self.active[session.user]
+
+
+def _programs(letter: str, root: Path, deepest: int | None = None) -> list[str]:
+    """Every tally.exe on a drive. `deepest` limits the search where there is a lot of company data."""
+    found: list[Path] = []
+    for folder, names, files in os.walk(root):
+        depth = len(Path(folder).relative_to(root).parts)
+        # Windows' own programs, and unpacked installers in people's temporary folders.
+        skip = {"windows"} if not depth else {"appdata"}
+        names[:] = [] if depth == deepest else [name for name in names if name.lower() not in skip]
+        found += [Path(folder, name) for name in files if name.lower() == "tally.exe"]
+    found.sort(key=lambda path: path.stat().st_mtime, reverse=True)
+    return [f"{letter}:\\" + str(path.relative_to(root)).replace("/", "\\") for path in found]
 
 
 def _line(fd: int) -> bytes:

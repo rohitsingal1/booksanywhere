@@ -11,7 +11,7 @@ For a 64-bit Linux computer with a desktop that stays on: Ubuntu 24.04, Linux Mi
 2. Open **BooksAnywhere** from the menu and press **Set up**. It takes a minute or two.
 3. On **Home**, add an admin user. The browser buttons stay off until there is one.
 4. Press **Choose file**, pick the installer from Tally's website, then **Open browser to install**. Sign in and choose **Run the Tally installer**. If a "File not found" box appears near the end, press OK: Tally only wanted to refresh the desktop icons.
-5. Open Tally, set its data path to `T:\` and activate your licence. The **Folders** page explains the drive letters.
+5. Open Tally and activate your licence. A new Tally already keeps companies on `T:\` and exports to `E:\`, which are your own folders. Check this before you create a company, and set it in Tally if it isn't so. The **Folders** page explains the drive letters.
 
 If port 8080 is taken, the app says so and offers a free one.
 
@@ -72,4 +72,4 @@ On Ubuntu 24.04, with the program from the package: setup, a port that is taken,
 
 Printing: a small Windows program in this server found the printers of a private CUPS, also ones added later, and its page reached a pretend printer correctly.
 
-Not yet tested: the AppImage on other Linux systems, installing the package with `apt`, its AppArmor profile, access from anywhere, the real Tally in this app, and a real printer.
+Not yet tested: the AppImage on other Linux systems, access from anywhere, licence activation, and a real printer. The real TallyPrime 7.2.1 (Edit Log) installs and opens in the installed `.deb`.

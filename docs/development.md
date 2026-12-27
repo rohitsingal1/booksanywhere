@@ -36,8 +36,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **On Linux, never start the sandbox with `--die-with-parent`.** It means the thread that started it, and Tauri's threads come and go. The server ends when its standard input closes.
 - **On Linux, start other programs with `program()`** in `linux.rs`. It keeps the libraries of the AppImage away from them.
 - **Printing on Linux goes through `localhost:631`.** Wine finds the CUPS printers there by itself. Don't connect `/run/cups/cups.sock` to the sandbox: CUPS would see the owner's account behind it, which may be allowed to manage printers.
+- **Tally's folders are set once,** by `anywhere/tally_ini.py`, the first time an installed Tally is opened. It never changes a path that someone chose, or hides companies that are already on C:.
 - **On Linux the system and Tally are in separate folders** (`root` and `home` in `~/.local/share/BooksAnywhere-server`), so replacing the system keeps Tally. On Windows it doesn't.
 - **An app update keeps the old Linux system.** Only a first setup, or a raised `SYSTEM` number, installs the new one.
+- **Never look for `tally.exe` on E:.** Everyone who signs in can upload there, and could so run any program.
 - **Full screen means the whole page,** not only the Tally area. On PCs with a touchscreen noVNC draws the mouse pointer outside that area, and it vanishes.
 - **The web pages must link to the source code.** The AGPL asks for that.
 - The stand-in in `tests/e2e` doesn't behave like Tally in everything. Test changes to installing or starting with the real one.

@@ -8,7 +8,7 @@ For a 64-bit Windows 10 (version 2004 or later) or Windows 11 computer that stay
 2. Press **Set up**. If WSL is off, Windows asks for permission and may need one restart. Setup carries on after you sign in again.
 3. On **Home**, add an admin user. The browser buttons stay off until there is one.
 4. Press **Choose file**, pick the installer from Tally's website, then **Open browser to install**. Sign in and choose **Run the Tally installer**. If a "File not found" box appears near the end, press OK: Tally only wanted to refresh the desktop icons.
-5. Open Tally, set its data path to `T:\` and activate your licence. The **Folders** page explains the drive letters.
+5. Open Tally and activate your licence. A new Tally already keeps companies on `T:\` and exports to `E:\`, which are your own folders. Check this before you create a company, and set it in Tally if it isn't so. The **Folders** page explains the drive letters.
 
 If port 8080 is taken, the app says so and offers a free one.
 
@@ -34,10 +34,11 @@ For a fixed address on your own domain, use a Cloudflare Tunnel token instead: *
 
 ## Keep several versions
 
-Run each version's installer and give each its own folder, such as `C:\Program Files\TallyPrime 7`. When there is more than one, the start page shows a **Tally version** list. Keep a separate data folder on T: for each version, because of the conversion mentioned above.
+Run each version's installer and give each its own folder, such as `C:\Program Files\TallyPrime 7`. When there is more than one, the start page shows a **Tally version** list. Set a separate data folder on T: for each version in Tally, because of the conversion mentioned above.
 
 ## Good to know
 
+- Install Tally on `C:`, in a folder with any name. On `T:` it is found only if there is none on `C:`, up to three folders deep, and its folders aren't set by themselves. On `E:` it is never used, because everyone who signs in can put files there.
 - Don't open the same company here and in Tally on Windows at the same time. File locks between the two haven't been tested.
 - People who sign in can reach the three chosen folders, not the rest of the PC.
 - Tally ties its licence to the machine. Whether it stays activated in WSL after restarts hasn't been tested yet.
