@@ -9,6 +9,7 @@ use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use tauri::AppHandle;
 use tauri_plugin_autostart::ManagerExt;
@@ -30,6 +31,46 @@ pub fn outdated(app: &AppHandle) -> bool {
     found_system(app).is_none_or(|found| found.trim() != SYSTEM)
 }
 
+/// A program of this computer. An AppImage points its own process to the libraries it brings along;
+/// other programs must not get those, or they may not start.
+fn program(name: &str) -> Command {
+    let mut command = Command::new(name);
+    if let Some(own) = std::env::var("APPDIR").ok().filter(|dir| !dir.is_empty()) {
+        command.current_dir("/"); // not in the AppImage, which has to be free when the app quits
+        for (key, value) in std::env::vars_os() {
+            let Some(value) = value.to_str().filter(|value| value.contains(&own)) else { continue };
+            let rest: Vec<_> = value.split(':').filter(|part| !part.is_empty() && !part.contains(&own)).collect();
+            if rest.is_empty() {
+                command.env_remove(key);
+            } else {
+                command.env(key, rest.join(":"));
+            }
+        }
+    }
+    command
+}
+
+/// Open a link or a folder with the program this desktop has for it.
+pub fn open(target: &str) -> Answer<()> {
+    let mut child = program("xdg-open")
+        .arg(target)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("xdg-open: {e}"))?;
+    // It reports a failure at once, but may otherwise run for as long as the browser does.
+    for _ in 0..20 {
+        match child.try_wait().map_err(text)? {
+            Some(status) if status.success() => return Ok(()),
+            Some(_) => return Err(format!("This computer has no program to open {target}")),
+            None => std::thread::sleep(Duration::from_millis(100)),
+        }
+    }
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
 // ---- The sandbox ----
 
 /// Small files that the system needs and that must stay the same or fit this computer.
@@ -47,7 +88,7 @@ fn write_identity(dir: &Path) -> Answer<()> {
 
 /// The sandbox without a program to run. `settings` connects the three folders; only the server needs them.
 fn sandbox(dir: &Path, root: &Path, settings: Option<&Settings>) -> Command {
-    let mut command = Command::new("bwrap");
+    let mut command = program("bwrap");
     // Not --die-with-parent: it means the thread that started it, and the app's threads come and go.
     // The server stops when its standard input closes, which also happens if the app crashes.
     command.args(["--unshare-user", "--uid", "1000", "--gid", "1000", "--unshare-pid", "--unshare-ipc"]);
@@ -86,7 +127,7 @@ pub fn push_code(app: &AppHandle) -> Answer<()> {
         let code = disk_dir(app)?.join("app");
         clear(&code)?;
         fs::create_dir_all(&code).map_err(text)?;
-        let out = Command::new("tar")
+        let out = program("tar")
             .args(["-x", "--no-same-owner", "-C"])
             .arg(&code)
             .stdin(File::open(bundled(app, "server.tar")?).map_err(text)?)
@@ -104,7 +145,7 @@ pub fn push_code(app: &AppHandle) -> Answer<()> {
 pub fn kill(child: &mut Child) {
     let id = child.id();
     let inside = fs::read_to_string(format!("/proc/{id}/task/{id}/children")).unwrap_or_default();
-    let _ = Command::new("kill").arg("-9").args(inside.split_whitespace()).stderr(Stdio::null()).status();
+    let _ = program("kill").arg("-9").args(inside.split_whitespace()).stderr(Stdio::null()).status();
     let _ = child.kill();
 }
 
@@ -127,10 +168,14 @@ pub fn remove() -> Answer<()> {
 }
 
 pub fn explain(error: String) -> String {
+    if error.contains("bwrap: No such file") {
+        return "Install the package \"bubblewrap\" with this Linux's software manager, then try again. The server runs in it."
+            .into();
+    }
     if error.contains("bwrap:") && ["ermission denied", "not permitted"].iter().any(|said| error.contains(said)) {
         return format!(
-            "This Linux doesn't let the app open its sandbox. Install the app from its .deb package, which asks for \
-             that permission, then open it again.\n\n{error}"
+            "This Linux doesn't let the app open its sandbox. On Ubuntu and Linux Mint, use the .deb package \
+             instead of the AppImage: it adds that permission.\n\n{error}"
         );
     }
     error
@@ -142,7 +187,7 @@ pub fn need_bytes(app: &AppHandle) -> u64 {
 
 fn unpack_system(app: &AppHandle, new: &PathBuf) -> Answer<()> {
     fs::create_dir_all(new).map_err(text)?;
-    let mut tar = Command::new("tar")
+    let mut tar = program("tar")
         .args(["-x", "--no-same-owner", "-C"])
         .arg(new)
         .stdin(Stdio::piped())
@@ -167,7 +212,7 @@ pub fn install(app: &AppHandle, _settings: Settings, _asked: bool) -> Answer<Str
     clear(&new)?;
     let result = unpack_system(app, &new).and_then(|()| {
         // Find out now, not later, whether this Linux allows the sandbox.
-        let out = sandbox(&dir, &new, None).arg("true").output().map_err(|e| format!("bwrap: {e}"))?;
+        let out = sandbox(&dir, &new, None).arg("true").output().map_err(|e| explain(format!("bwrap: {e}")))?;
         if out.status.success() { Ok(()) } else { Err(explain(decode(&out.stderr))) }
     });
     if let Err(error) = result {

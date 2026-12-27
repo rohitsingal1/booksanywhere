@@ -50,6 +50,11 @@ fn wsl(args: &[&str], input: Option<Stdio>) -> Answer<String> {
     }
 }
 
+/// Open a link or a folder with the program Windows has for it.
+pub fn open(target: &str) -> Answer<()> {
+    tauri_plugin_opener::open_url(target, None::<&str>).map_err(text)
+}
+
 pub fn installed(_app: &AppHandle) -> bool {
     wsl(&["--list", "--quiet"], None).is_ok_and(|list| list.lines().any(|line| line.trim() == DISTRO))
 }

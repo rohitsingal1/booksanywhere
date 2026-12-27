@@ -537,7 +537,7 @@ fn remove_user(app: AppHandle, name: String) -> Answer<String> {
 
 #[tauri::command(async)]
 fn open_browser(port: u16) -> Answer<()> {
-    tauri_plugin_opener::open_url(format!("http://localhost:{port}"), None::<&str>).map_err(text)
+    system::open(&format!("http://localhost:{port}"))
 }
 
 /// Only these pages can be opened, whatever the page asks for.
@@ -551,7 +551,7 @@ fn open_link(name: String) -> Answer<()> {
         "github" => "https://github.com/rohitsingal1/booksanywhere",
         _ => return Err("Unknown link.".into()),
     };
-    tauri_plugin_opener::open_url(link, None::<&str>).map_err(text)
+    system::open(link)
 }
 
 #[tauri::command(async)]
@@ -565,7 +565,7 @@ fn open_folder(path: String) -> Answer<()> {
         return Err("Use a full folder path.".into());
     }
     fs::create_dir_all(&path).map_err(text)?;
-    tauri_plugin_opener::open_path(path, None::<&str>).map_err(text)
+    system::open(&path)
 }
 
 #[tauri::command(async)]

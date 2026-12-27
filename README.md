@@ -60,7 +60,7 @@ For 64-bit Ubuntu 24.04, Linux Mint 22, Debian 12 or later. No Docker needed. [D
 sudo apt install ./booksanywhere_*_amd64.deb
 ```
 
-Open **BooksAnywhere** from the menu, press **Set up**, and carry on as on Windows from step 2. Details: [docs/linux-app.md](docs/linux-app.md). For a server without a desktop, use Docker, below.
+Open **BooksAnywhere** from the menu, press **Set up**, and carry on as on Windows from step 2. Details: [docs/linux-app.md](docs/linux-app.md). On other Linux systems, such as Fedora, use the [AppImage](docs/linux-app.md#appimage). For a server without a desktop, use Docker, below.
 
 ## What you need
 
@@ -127,6 +127,6 @@ Copyright © 2026 Rohit Singal.
 
 BooksAnywhere is free software under the [GNU Affero General Public License](LICENSE), version 3 or later. You may use, share and change it, also in a business. If you give a changed version to others, or let them use it over a network, you must offer them its source code under the same licence. It comes with no warranty.
 
-The Windows installer and the Linux package also contain a small Ubuntu system. Its packages keep their own licences and are unchanged, except that Wine's debug data and parts nobody needs here (3D drivers, video codecs, scanners) are removed. Among them are Wine (LGPL, from [WineHQ](https://dl.winehq.org/wine/source/)), TigerVNC and Openbox (GPL) and noVNC (MPL), with sources at [Ubuntu](https://packages.ubuntu.com/source/noble/), and [cloudflared](https://github.com/cloudflare/cloudflared) (Apache 2.0). Their licence texts are in `/usr/share/doc` inside it. [wsl/build-root.sh](wsl/build-root.sh) and [wsl/trim.sh](wsl/trim.sh) show exactly how it is put together. It contains no Tally software.
+The Windows installer and the Linux packages also contain a small Ubuntu system. Its packages keep their own licences and are unchanged, except that Wine's debug data and parts nobody needs here (3D drivers, video codecs, scanners) are removed. Among them are Wine (LGPL, from [WineHQ](https://dl.winehq.org/wine/source/)), TigerVNC and Openbox (GPL) and noVNC (MPL), with sources at [Ubuntu](https://packages.ubuntu.com/source/noble/), and [cloudflared](https://github.com/cloudflare/cloudflared) (Apache 2.0). Their licence texts are in `/usr/share/doc` inside it. [wsl/build-root.sh](wsl/build-root.sh) and [wsl/trim.sh](wsl/trim.sh) show exactly how it is put together. It contains no Tally software.
 
 BooksAnywhere is an independent project, not affiliated with or endorsed by Tally Solutions. Tally and TallyPrime are trademarks of their owner and are used here only to say what the software works with.

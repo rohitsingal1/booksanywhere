@@ -1,6 +1,6 @@
 # The Linux app
 
-For a 64-bit Linux computer with a desktop that stays on: Ubuntu 24.04, Linux Mint 22, Debian 12 or later. It needs no Docker. The app installs a small Linux system with Wine and this project's server into your home folder and runs it in a sandbox, as you, without administrator rights.
+For a 64-bit Linux computer with a desktop that stays on: Ubuntu 24.04, Linux Mint 22, Debian 12 or later, and others with the [AppImage](#appimage). It needs no Docker. The app installs a small Linux system with Wine and this project's server into your home folder and runs it in a sandbox, as you, without administrator rights.
 
 ## Set up
 
@@ -18,6 +18,20 @@ If port 8080 is taken, the app says so and offers a free one.
 Closing the window keeps the server running. To stop it, right-click the icon near the clock, or use **Settings**, **Stop the server and quit**. Some desktops, such as GNOME without its AppIndicator extension, show no icon: open the app again to get the window back.
 
 Access from anywhere, updating Tally and keeping several versions work as in the [Windows guide](windows.md#access-from-anywhere).
+
+## AppImage
+
+For systems that don't use `.deb` packages, such as Fedora, openSUSE or Arch. On Ubuntu and Linux Mint use the `.deb`: they block the app's sandbox unless an installed package allows it, and an AppImage installs nothing.
+
+1. Install `bubblewrap` with your system's software manager. Many desktops already have it.
+2. Put the file where it can stay, because the app starts from there when you sign in. Then allow it to run, and open it:
+   ```sh
+   chmod +x booksanywhere_*_amd64.AppImage
+   ./booksanywhere_*_amd64.AppImage
+   ```
+3. Continue with step 2 above.
+
+To update, quit the app and replace the file. Both packages use the same folders, so you can change from one to the other and keep Tally, its licence and the users.
 
 ## Where things are
 
@@ -45,4 +59,6 @@ This keeps the folders above. Surrender the licence in Tally before you delete `
 
 ## What has been tested
 
-On Ubuntu 24.04, with the program from the package: setup, a port that is taken, users, starting in the background, a crash, quitting, and replacing an old server without losing Tally. A stand-in for Tally passes the two-person browser test. Not yet tested: installing the package with `apt`, its AppArmor profile, access from anywhere, the real Tally in this app, and other Linux versions.
+On Ubuntu 24.04, with the program from the package: setup, a port that is taken, users, starting in the background, a crash, quitting, and replacing an old server without losing Tally. A stand-in for Tally passes the two-person browser test. The AppImage passed the same browser test there, with setup, a port that is taken, links, starting in the background, a second start, a crash and quitting.
+
+Not yet tested: the AppImage on other Linux systems, installing the package with `apt`, its AppArmor profile, access from anywhere, the real Tally in this app.

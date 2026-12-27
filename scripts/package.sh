@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the one-click Windows installer and the Linux .deb package. Everything happens inside Docker; it asks for your sudo password.
+# Build the one-click Windows installer and the Linux packages (.deb and AppImage). Everything happens inside Docker; it asks for your sudo password.
 #   scripts/package.sh
 # Uses the ecombites-oms build image (Rust, Tauri, cargo-xwin, NSIS), so nothing is installed here.
 set -euo pipefail
@@ -35,7 +35,7 @@ xz -T4 -9e --lzma2=dict=64MiB -c dist/stage/system.tar > dist/bundle/system.tar.
 tar --exclude=__pycache__ --owner=0 --group=0 --mode=a+rX -cf dist/bundle/server.tar anywhere
 ls -lh dist/bundle
 
-echo "==> 2/3 The Windows installer and the Linux package"
+echo "==> 2/3 The Windows installer and the Linux packages"
 sudo docker run --rm -i \
   -v "$PWD:/workspace/repo" \
   -v afa-target:/workspace/target \
@@ -58,15 +58,19 @@ version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
 mkdir -p "../dist/$version"
 cp "/workspace/target/x86_64-pc-windows-msvc/release/bundle/nsis/BooksAnywhere_${version}_x64-setup.exe" \
   "../dist/$version/booksanywhere_${version}_x64-setup.exe"
-cargo tauri build --bundles deb </dev/null
+# The AppImage tools are downloaded on the first run. They are AppImages too, which can't be mounted in Docker.
+export APPIMAGE_EXTRACT_AND_RUN=1
+cargo tauri build --bundles deb,appimage </dev/null
 cp "/workspace/target/release/bundle/deb/BooksAnywhere_${version}_amd64.deb" \
   "../dist/$version/booksanywhere_${version}_amd64.deb"
+cp "/workspace/target/release/bundle/appimage/BooksAnywhere_${version}_amd64.AppImage" \
+  "../dist/$version/booksanywhere_${version}_amd64.AppImage"
 IN
 
 echo "==> 3/3 Checksums"
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' desktop/src-tauri/Cargo.toml)
 cd "dist/$version"
-sha256sum -- *.exe *.deb > SHA256SUMS.txt
+sha256sum -- *.exe *.deb *.AppImage > SHA256SUMS.txt
 ls -lh
 
 cd ../..
