@@ -35,6 +35,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Texts for one system only** are marked with `data-on="windows"` or `data-on="linux"` in `ui/index.html`.
 - **On Linux, never start the sandbox with `--die-with-parent`.** It means the thread that started it, and Tauri's threads come and go. The server ends when its standard input closes.
 - **On Linux, start other programs with `program()`** in `linux.rs`. It keeps the libraries of the AppImage away from them.
+- **Printing on Linux goes through `localhost:631`.** Wine finds the CUPS printers there by itself. Don't connect `/run/cups/cups.sock` to the sandbox: CUPS would see the owner's account behind it, which may be allowed to manage printers.
 - **On Linux the system and Tally are in separate folders** (`root` and `home` in `~/.local/share/BooksAnywhere-server`), so replacing the system keeps Tally. On Windows it doesn't.
 - **An app update keeps the old Linux system.** Only a first setup, or a raised `SYSTEM` number, installs the new one.
 - **Full screen means the whole page,** not only the Tally area. On PCs with a touchscreen noVNC draws the mouse pointer outside that area, and it vanishes.

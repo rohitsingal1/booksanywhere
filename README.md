@@ -98,7 +98,7 @@ Open <http://localhost:8080>, sign in, choose **Run the Tally installer**, then 
 | Press F-keys and shortcuts on a phone | Tap **Keys**. Ctrl, Alt and Shift stay on for the next key. |
 | Use Esc, Ctrl+N or Ctrl+W on a computer | Use **Full screen** in Chrome or Edge, or the browser takes them. |
 | Get a PDF or Excel file out | Export to drive **E:**, then open **Files**. |
-| Print | Export to PDF, download it, and print from your device. |
+| Print | Export to PDF, download it, and print from your device. With the Linux app, Tally can also print to the [printers of the computer it runs on](docs/linux-app.md#print). |
 | Paste a GSTIN or narration | **Type text** |
 
 ## Good to know
@@ -107,7 +107,7 @@ Open <http://localhost:8080>, sign in, choose **Run the Tally installer**, then 
 - **Keep taking backups with Tally's own backup.** This project does not back up your data.
 - **Everyone who signs in shares one Windows environment,** including the Exports folder and access to the data folder. Use it for a team you trust, and use Tally's own user security to limit who sees what.
 - Cloudflare decrypts traffic at its edge, as with any site behind it.
-- Printing straight to an office printer isn't supported yet.
+- Printing straight to an office printer works only with the Linux app, not yet with the Windows app or Docker.
 
 More: [how it works](docs/how-it-works.md) · [data on a Windows PC](docs/data-on-windows.md) · [development](docs/development.md) · [contributing](docs/CONTRIBUTING.md) · [security](docs/SECURITY.md)
 

@@ -33,6 +33,15 @@ For systems that don't use `.deb` packages, such as Fedora, openSUSE or Arch. On
 
 To update, quit the app and replace the file. Both packages use the same folders, so you can change from one to the other and keep Tally, its licence and the users.
 
+## Print
+
+Tally finds the printers of this computer by itself, with the default one already chosen. Nothing has to be set up in BooksAnywhere: if a printer works from other programs here, choose it in Tally's print settings. A printer you add later appears the next time you open Tally.
+
+- The paper comes out at **this computer's** printer, whoever prints and wherever they are. To print somewhere else, export a PDF to `E:`, download it under **Files** and print it there.
+- Everyone who signs in can use these printers. All their jobs carry the name `tally`.
+- If the paper size is wrong, change the printer's default size in this computer's settings.
+- No printer in Tally? Open <http://localhost:631/printers> on this computer. If it isn't listed there, add it in the system's printer settings first.
+
 ## Where things are
 
 | Folder | Contents |
@@ -61,4 +70,6 @@ This keeps the folders above. Surrender the licence in Tally before you delete `
 
 On Ubuntu 24.04, with the program from the package: setup, a port that is taken, users, starting in the background, a crash, quitting, and replacing an old server without losing Tally. A stand-in for Tally passes the two-person browser test. The AppImage passed the same browser test there, with setup, a port that is taken, links, starting in the background, a second start, a crash and quitting.
 
-Not yet tested: the AppImage on other Linux systems, installing the package with `apt`, its AppArmor profile, access from anywhere, the real Tally in this app.
+Printing: a small Windows program in this server found the printers of a private CUPS, also ones added later, and its page reached a pretend printer correctly.
+
+Not yet tested: the AppImage on other Linux systems, installing the package with `apt`, its AppArmor profile, access from anywhere, the real Tally in this app, and a real printer.
