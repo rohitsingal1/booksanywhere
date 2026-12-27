@@ -6,6 +6,10 @@ const folders = ["data_dir", "exports_dir", "installer_dir"];
 const tabs = ["home", "people", "folders", "outside", "settings", "about"];
 const gb = (bytes) => (bytes / 1e9).toFixed(1) + " GB";
 
+// The app runs on Windows and Linux. Texts for only one of them are marked with data-on.
+const linux = navigator.userAgent.includes("Linux");
+document.querySelectorAll("[data-on]").forEach((part) => (part.hidden = (part.dataset.on === "linux") !== linux));
+
 // Everything the page shows comes from here; render() draws it.
 let phase = "";          // "setup", "restart", "old" or "ready"
 let server = "stopped";  // "stopped", "starting" or "running"
@@ -201,8 +205,11 @@ const install = (replace) => work("Setting up…", async () => {
   await startServer();
 });
 $("install").onclick = $("retry").onclick = () => install(false);
-$("replace").onclick = () => ask("Replace the server?", "The Tally inside it, its licence activation and the users are deleted. Your folders and the Tally on Windows are kept.", "Delete and replace", () => install(true));
+$("replace").onclick = () => ask("Replace the server?", linux
+  ? "Your Tally, its licence activation, the users and your folders are kept."
+  : "The Tally inside it, its licence activation and the users are deleted. Your folders and the Tally on Windows are kept.", linux ? "Replace" : "Delete and replace", () => install(true));
 $("restart-now").onclick = () => invoke("restart_windows").catch(problem);
+$("quit").onclick = () => invoke("quit_app").catch(problem);
 $("start").onclick = () => work("Starting the server…", startServer);
 const quitFirst = "Quit Tally in every browser first. Anything not yet saved in Tally will be lost.";
 $("stop").onclick = () => ask("Stop the server?", quitFirst, "Stop", () => work("Stopping…", () => invoke("stop")));

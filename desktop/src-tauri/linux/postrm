@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+# Each person's server, with the Tally in it, stays in ~/.local/share/BooksAnywhere-server.
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  profile=/etc/apparmor.d/booksanywhere
+  if [ -e "$profile" ]; then
+    apparmor_parser --remove "$profile" 2>/dev/null || true
+    rm -f "$profile"
+  fi
+fi
+exit 0

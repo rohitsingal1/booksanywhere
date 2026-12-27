@@ -1,9 +1,12 @@
-"""Runs the gateway inside the small Linux system that the Windows app installs in WSL.
+"""Runs the gateway inside the small Linux system that the desktop apps install.
 
 `anywhere serve` reads one line of JSON settings from standard input, connects the chosen
-Windows folders and starts the gateway. It stops when standard input closes, so nothing
-keeps running if the Windows app goes away. Every other command goes to the normal
-command line, as the "tally" user.
+folders and starts the gateway. It stops when standard input closes, so nothing keeps
+running if the app goes away. Every other command goes to the normal command line, as
+the "tally" user.
+
+On Windows this starts as root in WSL. On Linux it already is "tally", in a sandbox where
+the app has connected the folders and set the machine's identity (desktop/src-tauri/src/linux.rs).
 """
 
 from __future__ import annotations
@@ -46,7 +49,13 @@ def environment(settings: dict) -> dict[str, str]:
     }
 
 
+def is_root() -> bool:
+    return os.geteuid() == 0
+
+
 def as_user(*command: str) -> list[str]:
+    if not is_root():
+        return list(command)
     return ["setpriv", "--reuid", USER, "--regid", USER, "--init-groups", "--no-new-privs", *command]
 
 
@@ -85,8 +94,9 @@ def screens(folder: Path = Path("/tmp/.X11-unix")) -> None:
 
 def serve() -> int:
     settings = json.loads(sys.stdin.readline())
-    identity()
-    mount(settings)
+    if is_root():
+        identity()
+        mount(settings)
     env = environment(settings)
     screens()
     devnull = subprocess.DEVNULL
@@ -108,6 +118,13 @@ def serve() -> int:
     if tunnel:
         tunnel.terminate()
         tunnel.wait()
+    if not is_root():
+        # Everything in the sandbox ends with this program, so let Wine save its registry first.
+        for option in ("-k", "-w"):
+            try:
+                subprocess.run(["wineserver", option], env=env, stderr=devnull, timeout=8, check=False)
+            except subprocess.TimeoutExpired:
+                break
     return max(code, 0)
 
 
@@ -133,7 +150,8 @@ def main() -> None:
         sys.exit(serve())
     if sys.argv[1:2] == ["tunnel"]:
         sys.exit(tunnel(int(sys.argv[2])))
-    os.execvpe("setpriv", as_user("python3", "-m", "anywhere", *sys.argv[1:]), environment({}))
+    command = as_user("python3", "-m", "anywhere", *sys.argv[1:])
+    os.execvpe(command[0], command, environment({}))
 
 
 if __name__ == "__main__":

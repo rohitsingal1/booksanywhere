@@ -1,8 +1,8 @@
 # BooksAnywhere: notes for Claude
 
-Lets people use their own licensed Tally in any browser. A Windows app (Tauri + WSL) and a Linux version (Docker) run the same Python server and Wine.
+Lets people use their own licensed Tally in any browser. A desktop app (Tauri; WSL on Windows, a bubblewrap sandbox on Linux) and a Docker version run the same Python server and Wine.
 
-Read first: [development.md](development.md) (layout, checks, release, rules learned the hard way), [how-it-works.md](how-it-works.md), and the guides [windows.md](windows.md) and [linux.md](linux.md).
+Read first: [development.md](development.md) (layout, checks, release, rules learned the hard way), [how-it-works.md](how-it-works.md), and the guides [windows.md](windows.md), [linux-app.md](linux-app.md) and [linux.md](linux.md) (Docker).
 
 ## Always
 

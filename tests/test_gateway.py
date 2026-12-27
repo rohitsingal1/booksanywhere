@@ -254,6 +254,18 @@ def test_machine_identity_is_kept(tmp_path):
     assert len(first) == 33 and path.read_text() == first
 
 
+def test_linux_app_needs_no_root(monkeypatch):
+    monkeypatch.setattr(appliance.os, "geteuid", lambda: 1000)
+    assert appliance.as_user("python3", "-m", "anywhere") == ["python3", "-m", "anywhere"]
+    ran = []
+    monkeypatch.setattr(appliance.os, "execvpe", lambda program, command, _env: ran.append((program, command)))
+    monkeypatch.setattr(appliance.sys, "argv", ["anywhere", "user", "list"])
+    appliance.main()
+    assert ran == [("python3", ["python3", "-m", "anywhere", "user", "list"])]
+    monkeypatch.setattr(appliance.os, "geteuid", lambda: 0)
+    assert appliance.as_user("python3")[:3] == ["setpriv", "--reuid", "tally"]
+
+
 def test_finds_tally(config):
     sessions = Sessions(config)
     assert sessions.find_versions() == []

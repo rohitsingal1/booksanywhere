@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+# Older systems don't know this kind of profile, and don't need it.
+from=/usr/share/booksanywhere/apparmor
+to=/etc/apparmor.d/booksanywhere
+if [ "$1" = configure ] && [ -d /etc/apparmor.d ] && command -v apparmor_parser >/dev/null; then
+  if apparmor_parser --skip-kernel-load --skip-cache "$from" >/dev/null 2>&1; then
+    cp "$from" "$to"
+    apparmor_parser --replace --write-cache "$to" || echo "BooksAnywhere: could not load $to. Restart the computer." >&2
+  fi
+fi
+exit 0

@@ -1,0 +1,10 @@
+# Ubuntu 23.10 and later let only named programs create sandboxes ("user namespaces").
+# This allows everything, like the profiles Ubuntu has for browsers: it only gives the app its name.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile booksanywhere /usr/bin/booksanywhere flags=(unconfined) {
+  userns,
+
+  include if exists <local/booksanywhere>
+}

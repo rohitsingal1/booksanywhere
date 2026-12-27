@@ -96,6 +96,8 @@ figcaption { color: var(--soft); font-size: .85rem; margin-top: 6px; }
 
 dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; width: min(440px, 92vw); padding: 22px; }
 dialog::backdrop { background: #0008; }
+/* WebKit, on Linux, would stretch an open dialog over the whole window. */
+dialog { height: fit-content; align-content: start; }
 dialog, dialog form { gap: 12px; }
 dialog[open], dialog form { display: grid; }
 dialog label:not(.check) { display: grid; gap: 4px; font-weight: 600; }

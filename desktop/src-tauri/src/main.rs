@@ -1,15 +1,18 @@
-//! Windows app: installs a small Linux system (with Wine and our server) in WSL and runs it.
-//! Everything it needs is in the installer, except WSL itself, which comes from Microsoft.
+//! The desktop app: installs a small Linux system (with Wine and our server) and runs it.
+//! What differs is in windows.rs (the system lives in WSL) and linux.rs (it runs in a bubblewrap sandbox).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{self, RecvTimeoutError};
+use std::process::{Child, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
+
+#[cfg_attr(windows, path = "windows.rs")]
+#[cfg_attr(not(windows), path = "linux.rs")]
+mod system;
 
 use serde::{Deserialize, Serialize};
 use tauri::menu::{Menu, MenuItem};
@@ -18,16 +21,12 @@ use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
-const DISTRO: &str = "BooksAnywhere";
 /// The Linux system this app needs, as written by wsl/build-root.sh. 2: Wine 11.
 const SYSTEM: &str = "2";
 /// The page turns this into an explanation and a way to choose another port.
 const PORT_IN_USE: &str = "PORT_IN_USE";
-/// Rough allowances for what the installer can't measure: Tally with its Wine files, and WSL.
+/// A rough allowance for what the installer can't measure: Tally with its Wine files.
 const TALLY_BYTES: u64 = 1_000_000_000;
-const WSL_BYTES: u64 = 500_000_000;
-/// The part of the progress bar for unpacking; the rest is for WSL.
-const UNPACKING: f64 = 0.3;
 
 type Answer<T> = Result<T, String>;
 
@@ -111,19 +110,6 @@ fn bundled(app: &AppHandle, name: &str) -> Answer<PathBuf> {
     Ok(app.path().resource_dir().map_err(text)?.join("bundle").join(name))
 }
 
-// ---- Running wsl.exe ----
-
-fn quiet(program: &str) -> Command {
-    let mut command = Command::new(program);
-    command.env("WSL_UTF8", "1");
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000); // no console window
-    }
-    command
-}
-
 /// wsl.exe writes UTF-16 unless it is new enough to know WSL_UTF8.
 fn decode(bytes: &[u8]) -> String {
     if bytes.len() > 1 && bytes[1] == 0 {
@@ -133,61 +119,20 @@ fn decode(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-fn wsl(args: &[&str], input: Option<Stdio>) -> Answer<String> {
-    let out = quiet("wsl.exe")
-        .args(args)
-        .stdin(input.unwrap_or_else(Stdio::null))
-        .output()
-        .map_err(|e| format!("wsl.exe: {e}"))?;
-    let said = format!("{}{}", decode(&out.stdout), decode(&out.stderr)).trim().to_string();
-    if out.status.success() {
-        Ok(said)
-    } else {
-        Err(if said.is_empty() { format!("wsl.exe stopped with {}", out.status) } else { said })
-    }
-}
-
-fn installed() -> bool {
-    wsl(&["--list", "--quiet"], None).is_ok_and(|list| list.lines().any(|line| line.trim() == DISTRO))
-}
-
-/// An earlier app version installed a system that this one can't use.
-fn outdated() -> bool {
-    let read = ["-d", DISTRO, "-u", "root", "--cd", "/", "--exec", "cat", "/etc/anywhere-system"];
-    wsl(&read, None).map_or(true, |found| found.trim() != SYSTEM)
-}
-
 // ---- One-time setup ----
 
 fn step(app: &AppHandle, message: &str) {
     let _ = app.emit("step", message);
 }
 
-/// Windows shows its own administrator prompt here.
-fn turn_on_wsl() -> Answer<()> {
-    let script = "$p = Start-Process cmd.exe -Verb RunAs -Wait -PassThru -ArgumentList \
-                  '/c title BooksAnywhere: turning on WSL & wsl.exe --install --no-distribution & wsl.exe --update'; exit 0";
-    let done = quiet("powershell.exe")
-        .args(["-NoProfile", "-NonInteractive", "-Command", &format!("$ErrorActionPreference='Stop'; {script}")])
-        .stdin(Stdio::null())
-        .output()
-        .map_err(text)?;
-    if done.status.success() {
-        Ok(())
-    } else {
-        Err("Windows didn't allow the change. Try again and choose Yes when Windows asks.".into())
-    }
-}
-
-/// Not every WSL can read .xz files, so give it a plain .tar. `progress` gets the bytes written so far.
-fn unpack(packed: &Path, plain: &Path, mut progress: impl FnMut(u64)) -> std::io::Result<()> {
+/// Unpack the system's .tar.xz into `to` as a plain .tar. `progress` gets the bytes written so far.
+fn unpack(packed: &Path, to: &mut impl Write, mut progress: impl FnMut(u64)) -> std::io::Result<()> {
     let mut from = lzma_rust2::XzReader::new(BufReader::with_capacity(1 << 20, File::open(packed)?), false);
-    let mut to = File::create(plain)?;
     let (mut buffer, mut done) = (vec![0; 1 << 20], 0);
     loop {
         let size = from.read(&mut buffer)?;
         if size == 0 {
-            return to.sync_all();
+            return to.flush();
         }
         to.write_all(&buffer[..size])?;
         done += size as u64;
@@ -195,62 +140,16 @@ fn unpack(packed: &Path, plain: &Path, mut progress: impl FnMut(u64)) -> std::io
     }
 }
 
-fn import(app: &AppHandle) -> Answer<()> {
-    let system = bundled(app, "system.tar.xz")?;
-    if !system.exists() {
-        return Err("The server files are missing. Run the BooksAnywhere installer again.".into());
-    }
-    let disk = disk_dir(app)?;
-    if disk.join("ext4.vhdx").exists() {
-        return Err(format!(
-            "There is already a server disk in {}, but Windows doesn't list it. Move that folder away, then try again.",
-            disk.display()
-        ));
-    }
-    fs::create_dir_all(&disk).map_err(text)?;
-    let plain = disk.with_extension("tar");
-    let (total, mut shown) = (system_bytes(app).max(1), 0);
-    let unpacked = unpack(&system, &plain, |done| {
-        let percent = done * 100 / total;
+/// Shows how far unpacking is, up to `share` of the progress bar.
+fn unpacking(app: &AppHandle, total: u64, share: f64) -> impl FnMut(u64) + '_ {
+    let mut shown = 0;
+    move |done| {
+        let percent = done * 100 / total.max(1);
         if percent > shown {
             shown = percent;
-            let _ = app.emit("progress", percent as f64 / 100.0 * UNPACKING);
+            let _ = app.emit("progress", (percent as f64 / 100.0).min(0.99) * share);
         }
-    });
-    let result = unpacked.map_err(|e| format!("The server files could not be unpacked: {e}")).and_then(|()| {
-        import_tar(app, &disk, &plain, total)
-    });
-    let _ = fs::remove_file(&plain);
-    result
-}
-
-fn import_tar(app: &AppHandle, disk: &Path, plain: &Path, total: u64) -> Answer<()> {
-    // wsl.exe reports no progress, so watch the server's disk grow towards its known size.
-    let file = disk.join("ext4.vhdx");
-    let (done, finished) = mpsc::channel::<()>();
-    let watcher = app.clone();
-    let watch = std::thread::spawn(move || {
-        while finished.recv_timeout(Duration::from_millis(500)) == Err(RecvTimeoutError::Timeout) {
-            let size = fs::metadata(&file).map_or(0, |m| m.len());
-            let _ = watcher.emit("progress", (UNPACKING + (1.0 - UNPACKING) * size as f64 / total as f64).min(0.99));
-        }
-    });
-    let (disk, plain) = (disk.to_string_lossy(), plain.to_string_lossy());
-    let result = wsl(&["--import", DISTRO, &disk, &plain, "--version", "2"], None).map(|_| ());
-    drop(done);
-    let _ = watch.join();
-    result
-}
-
-fn explain(error: String) -> String {
-    let virtualization = ["0x80370102", "0x80370114", "HCS_E_HYPERV_NOT_INSTALLED", "HCS_E_SERVICE_NOT_AVAILABLE"];
-    if virtualization.iter().any(|code| error.contains(code)) {
-        return format!(
-            "Virtualization is turned off on this PC. Turn it on in the BIOS (called Intel VT-x, AMD-V or SVM), \
-             then open this app again.\n\n{error}"
-        );
     }
-    error
 }
 
 fn system_bytes(app: &AppHandle) -> u64 {
@@ -258,29 +157,24 @@ fn system_bytes(app: &AppHandle) -> u64 {
     bundle.and_then(|b| serde_json::from_slice::<Bundle>(&b).ok()).map_or(0, |b| b.installed_bytes)
 }
 
-fn need_bytes(app: &AppHandle) -> u64 {
-    let missing = if wsl(&["--version"], None).is_ok() { 0 } else { WSL_BYTES };
-    // Twice: during setup there is the unpacked .tar and the server made from it.
-    2 * system_bytes(app) + TALLY_BYTES + missing
-}
-
 fn free_bytes(app: &AppHandle) -> u64 {
     app.path().local_data_dir().ok().and_then(|dir| fs4::available_space(dir).ok()).unwrap_or(0)
 }
 
 /// Returns "ok", or "restart" when Windows has to restart first. `replace` is the user's consent to
-/// delete an outdated server, with the Tally and users in it.
+/// replace an outdated server. On Windows that deletes the Tally and users in it.
 #[tauri::command(async)]
 fn setup(app: AppHandle, settings: Settings, replace: bool) -> Answer<String> {
     let mut settings = settings;
     let saved = read_settings(&app)?;
     let asked = saved.asked_for_wsl;
     settings.asked_for_wsl = asked;
-    settings.share = saved.share && !replace; // the users, and their codes, go with the old server
+    // On Windows the users, and their codes, go with the old server.
+    settings.share = saved.share && (system::KEEPS_USERS || !replace);
     check(&settings)?;
     save_settings(&app, &settings)?;
-    if installed() {
-        if !outdated() {
+    if system::installed(&app) {
+        if !system::outdated(&app) {
             return Ok("ok".into());
         }
         if !replace {
@@ -291,47 +185,12 @@ fn setup(app: AppHandle, settings: Settings, replace: bool) -> Answer<String> {
         }
         step(&app, "Removing the old server…");
         stop_server(&app);
-        wsl(&["--unregister", DISTRO], None)?;
+        system::remove()?;
     }
-    if free_bytes(&app) < need_bytes(&app) {
+    if free_bytes(&app) < system::need_bytes(&app) {
         return Err("There isn't enough free space on this drive.".into());
     }
-    let missing = wsl(&["--version"], None).is_err();
-    if missing {
-        step(&app, "Turning on WSL. Allow it when Windows asks, then wait for the black window to finish…");
-        turn_on_wsl()?;
-    }
-    step(&app, "Installing the server. This takes a few minutes…");
-    match import(&app) {
-        Ok(()) => {
-            // Free the space of the packed copy. Running the installer again brings it back.
-            let _ = fs::remove_file(bundled(&app, "system.tar.xz")?);
-            settings.asked_for_wsl = false;
-            save_settings(&app, &settings)?;
-            let _ = app.autolaunch().enable();
-            Ok("ok".into())
-        }
-        Err(error) if asked => Err(explain(error)),
-        Err(error) => {
-            if !missing {
-                if explain(error.clone()) == error && !error.contains("0x8") {
-                    return Err(error);
-                }
-                step(&app, "Turning on a Windows feature. Windows will ask for permission…");
-                turn_on_wsl()?;
-            }
-            settings.asked_for_wsl = true;
-            save_settings(&app, &settings)?;
-            // So that setup carries on by itself after the restart.
-            let _ = app.autolaunch().enable();
-            Ok("restart".into())
-        }
-    }
-}
-
-#[tauri::command(async)]
-fn restart_windows() -> Answer<()> {
-    quiet("shutdown.exe").args(["/r", "/t", "0"]).spawn().map(|_| ()).map_err(text)
+    system::install(&app, settings, asked)
 }
 
 // ---- The server ----
@@ -369,19 +228,6 @@ fn free_port(after: u16) -> Option<u16> {
     (after.max(1024)..u16::MAX).skip(1).take(500).find(|port| port_is_free(*port))
 }
 
-/// The server's own code comes with the app, so updating the app never touches Tally or Wine.
-fn push_code(app: &AppHandle) -> Answer<()> {
-    static DONE: Mutex<bool> = Mutex::new(false);
-    let mut done = DONE.lock().unwrap();
-    if !*done {
-        let code = File::open(bundled(app, "server.tar")?).map_err(text)?;
-        let unpack = ["-d", DISTRO, "-u", "root", "--cd", "/", "--exec", "tar", "-xf", "-", "-C", "/app"];
-        wsl(&unpack, Some(code.into()))?;
-        *done = true;
-    }
-    Ok(())
-}
-
 fn alive(app: &AppHandle) -> bool {
     let state = app.state::<Server>();
     let mut server = state.0.lock().unwrap();
@@ -395,12 +241,12 @@ fn start_server(app: &AppHandle, settings: &Settings) -> Answer<()> {
     if !port_is_free(settings.port) {
         return Err(PORT_IN_USE.into());
     }
-    push_code(app)?;
+    system::push_code(app)?;
 
     let log_path = app.path().app_data_dir().map_err(text)?.join("server.log");
     let log = File::create(&log_path).map_err(text)?;
-    let mut child = quiet("wsl.exe")
-        .args(["-d", DISTRO, "-u", "root", "--cd", "/", "--exec", "/usr/local/bin/anywhere", "serve"])
+    let mut child = system::anywhere(app, Some(settings))?
+        .arg("serve")
         .stdin(Stdio::piped())
         .stdout(log.try_clone().map_err(text)?)
         .stderr(log)
@@ -432,7 +278,7 @@ fn start_server(app: &AppHandle, settings: &Settings) -> Answer<()> {
     if said.to_lowercase().contains("address already in use") {
         return Err(PORT_IN_USE.into());
     }
-    Err(explain(format!("The server did not start. If this keeps happening, try another port in Settings.\n{said}")))
+    Err(system::explain(format!("The server did not start. If this keeps happening, try another port in Settings.\n{said}")))
 }
 
 fn stop_server(app: &AppHandle) {
@@ -447,7 +293,7 @@ fn stop_server(app: &AppHandle) {
             }
             std::thread::sleep(Duration::from_millis(200));
         }
-        let _ = wsl(&["--terminate", DISTRO], None);
+        system::terminate(&mut child);
         let _ = child.wait();
     }
 }
@@ -483,8 +329,8 @@ fn find_url(line: &str) -> Option<String> {
 
 fn start_tunnel(app: &AppHandle, port: u16) -> Answer<()> {
     stop_tunnel(app);
-    let mut child = quiet("wsl.exe")
-        .args(["-d", DISTRO, "-u", "root", "--cd", "/", "--exec", "/usr/local/bin/anywhere", "tunnel"])
+    let mut child = system::anywhere(app, None)?
+        .arg("tunnel")
         .arg(port.to_string())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -534,7 +380,7 @@ fn stop_tunnel(app: &AppHandle) {
         let began = Instant::now();
         while matches!(child.try_wait(), Ok(None)) {
             if began.elapsed() > Duration::from_secs(40) {
-                let _ = child.kill();
+                system::kill(&mut child);
             }
             std::thread::sleep(Duration::from_millis(100));
         }
@@ -564,13 +410,13 @@ fn set_share(app: AppHandle, on: bool) -> Answer<()> {
 #[tauri::command(async)]
 fn overview(app: AppHandle) -> Answer<Overview> {
     let settings = read_settings(&app)?;
-    let installed = installed();
+    let installed = system::installed(&app);
     Ok(Overview {
         installed,
-        outdated: installed && outdated(),
+        outdated: installed && system::outdated(&app),
         waiting_for_restart: settings.asked_for_wsl && !installed,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
-        need_bytes: if installed { 0 } else { need_bytes(&app) },
+        need_bytes: if installed { 0 } else { system::need_bytes(&app) },
         free_bytes: free_bytes(&app),
         settings,
     })
@@ -600,9 +446,9 @@ fn stop(app: AppHandle) {
 
 /// `anywhere user ...` inside the server.
 fn user_command(app: &AppHandle, args: &[&str], password: &str) -> Answer<String> {
-    push_code(app)?;
-    let mut child = quiet("wsl.exe")
-        .args(["-d", DISTRO, "-u", "root", "--cd", "/", "--exec", "/usr/local/bin/anywhere", "user"])
+    system::push_code(app)?;
+    let mut child = system::anywhere(app, None)?
+        .arg("user")
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -778,6 +624,12 @@ fn quit(app: &AppHandle) {
     });
 }
 
+/// For desktops that show no tray icon.
+#[tauri::command(async)]
+fn quit_app(app: AppHandle) {
+    quit(&app);
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
@@ -790,7 +642,7 @@ fn main() {
         .manage(Server::default())
         .manage(Tunnel::default())
         .invoke_handler(tauri::generate_handler![
-            overview, setup, restart_windows, running, start, stop, link, set_share, new_key, confirm_key, free_port, users, add_user, edit_user,
+            overview, setup, system::restart_windows, quit_app, running, start, stop, link, set_share, new_key, confirm_key, free_port, users, add_user, edit_user,
             remove_user, open_browser, open_link, version, open_folder, pick_folder, pick_tally, set_autostart
         ])
         .setup(|app| {
@@ -811,18 +663,21 @@ fn main() {
             }
             tray.build(app)?;
 
-            // Started with Windows: begin serving quietly. Setup that isn't finished needs the window.
+            // Started when the user signed in: begin serving quietly. Setup that isn't finished needs the window.
             let app = app.handle().clone();
             let background = std::env::args().any(|a| a == "--background");
             std::thread::spawn(move || {
-                let ready = installed() && !outdated();
+                let ready = system::installed(&app) && !system::outdated(&app);
                 if !background || !ready {
                     show(&app);
                 }
                 if ready {
                     // An app update brings the packed system again; it is only needed for a first setup.
-                    if let Ok(packed) = bundled(&app, "system.tar.xz") {
-                        let _ = fs::remove_file(packed);
+                    // On Linux it belongs to the package, and other people on this computer may need it.
+                    if cfg!(windows) {
+                        if let Ok(packed) = bundled(&app, "system.tar.xz") {
+                            let _ = fs::remove_file(packed);
+                        }
                     }
                     if let Err(error) = read_settings(&app).and_then(|s| start_server(&app, &s)) {
                         show(&app);

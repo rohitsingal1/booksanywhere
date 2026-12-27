@@ -1,5 +1,7 @@
 # Linux with Docker
 
+With a desktop on that computer, the [Linux app](linux-app.md) is simpler. Docker suits a server without one.
+
 For an x86-64 computer that stays on, with Docker and its Compose plugin (`docker compose version` should answer). Put `sudo` before the `docker` commands if your user isn't in the `docker` group.
 
 ## Set up

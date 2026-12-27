@@ -38,7 +38,7 @@
     <section id="setup" class="card" hidden>
       <h2>Set up this computer</h2>
       <p id="space"></p>
-      <p class="hint">Windows may ask for permission and one restart. You need your own Tally licence and Tally's setup file.</p>
+      <p class="hint"><span data-on="windows">Windows may ask for permission and one restart. </span>You need your own Tally licence and Tally's setup file.</p>
       <p><button id="install" class="primary">Set up</button></p>
     </section>
 
@@ -51,8 +51,9 @@
     <section id="old" class="card" hidden>
       <h2>The server must be replaced</h2>
       <p>The server on this PC is from an older version of this app, and TallyPrime can't run in it. Replacing it takes a few minutes.</p>
-      <p><b>This deletes</b> the Tally installed inside the server, its licence activation, and the users you added here. If you activated Tally there, surrender that licence first.</p>
-      <p><b>This keeps</b> your three folders (company data on T:, exports, setup files) and the Tally installed on Windows. Companies saved on drive C: inside the server are deleted.</p>
+      <p data-on="linux"><b>This keeps</b> your Tally, its licence activation, the users and your folders.</p>
+      <p data-on="windows"><b>This deletes</b> the Tally installed inside the server, its licence activation, and the users you added here. If you activated Tally there, surrender that licence first.</p>
+      <p data-on="windows"><b>This keeps</b> your three folders (company data on T:, exports, setup files) and the Tally installed on Windows. Companies saved on drive C: inside the server are deleted.</p>
       <p><button id="replace" class="danger">Replace the server</button></p>
     </section>
 
@@ -72,12 +73,12 @@
           <span class="stack"><button id="tally">Choose file</button><button id="run-setup" class="primary" hidden>Open browser to install</button></span>
         </li>
         <li id="step-open">
-          <div><h2>Open Tally</h2><p>On this PC: <a href="#" id="address"></a><br>Sign in with a user you added here, not your Windows or Tally.NET login.</p></div>
+          <div><h2>Open Tally</h2><p>On this PC: <a href="#" id="address"></a><br>Sign in with a user you added here, not your computer's or Tally.NET login.</p></div>
           <button id="open-tally">Open in browser</button>
         </li>
       </ol>
       <p class="hint" id="why"></p>
-      <p class="hint">Closing this window keeps the server running. To quit, right-click the icon near the clock. The computer must stay on and awake.</p>
+      <p class="hint">Closing this window keeps the server running. To quit, right-click the icon near the clock<span data-on="linux">, or use Quit under Settings. To get the window back, open the app again</span>. The computer must stay on and awake.</p>
     </div>
 
     <div id="people" role="tabpanel" aria-labelledby="tab-people" hidden>
@@ -118,7 +119,7 @@
       <h2>Use your existing companies</h2>
       <div class="guide">
         <ol>
-          <li>Close Tally on Windows and take a backup.</li>
+          <li><span data-on="windows">Close Tally on Windows and take a backup.</span><span data-on="linux">On the PC that has Tally now, take a backup and close Tally.</span></li>
           <li>Copy your company folders (named with numbers, like <code>10000</code>) into the Company data folder above.</li>
           <li>Open Tally in the browser. On its first screen choose <b>Configure</b> and set <b>Company Data path</b> to <code>T:\</code>. If a company list is already showing, choose <b>Specify Path</b> and type <code>T:\</code>.</li>
         </ol>
@@ -132,8 +133,8 @@
           <figcaption>What it should look like (drawing)</figcaption>
         </figure>
       </div>
-      <p class="warn">Don't leave the path on <code>C:\</code>. That is inside the server, not on your PC: you can't see it in Windows, and it is deleted with the server.</p>
-      <p class="warn">Don't open the same company here and in Tally on Windows at the same time.</p>
+      <p class="warn">Don't leave the path on <code>C:\</code>. That is inside the server, not on your PC: it is hidden from you<span data-on="windows">, and it is deleted with the server</span>.</p>
+      <p class="warn">Don't open the same company here and in Tally on <span data-on="windows">Windows</span><span data-on="linux">another PC</span> at the same time.</p>
     </div>
 
     <div id="outside" role="tabpanel" aria-labelledby="tab-outside" hidden>
@@ -172,7 +173,10 @@
         <p class="hint">Optional: a fixed address on your own domain, instead of the switch under Access from anywhere. In Cloudflare, set the service to <code id="tunnel-address"></code> and add an Access application for the address first.</p>
       </div>
       <div class="field">
-        <span>Start with Windows</span><label class="check"><input id="autostart" type="checkbox"> Start the server when I sign in</label>
+        <span>Start automatically</span><label class="check"><input id="autostart" type="checkbox"> Start the server when I sign in to this computer</label>
+      </div>
+      <div class="field" data-on="linux">
+        <span>Quit</span><span><button id="quit">Stop the server and quit</button></span>
       </div>
     </div>
 
@@ -231,7 +235,7 @@
   <dialog id="port-dialog">
     <form id="port-form">
       <h2>Port <span id="port-old"></span> is not available</h2>
-      <p>Another program on this PC is using it, or Windows keeps it for itself. Nothing is broken: choose another port and start again.</p>
+      <p>Another program on this PC is using it<span data-on="windows">, or Windows keeps it for itself</span>. Nothing is broken: choose another port and start again.</p>
       <label>New port<input id="port-new" type="number" min="1024" max="65535" required></label>
       <p class="hint" id="port-hint"></p>
       <p class="row end"><button type="button" data-close>Cancel</button><button class="primary">Use this port and start</button></p>

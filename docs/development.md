@@ -4,10 +4,10 @@
 
 | Folder | Contents |
 | --- | --- |
-| `anywhere/` | The server: a Python package and command, both called `anywhere`. `server.py` web and sign-in, `sessions.py` Wine and virtual screens, `users.py` passwords and codes, `appliance.py` what the Windows app calls, `web/` the browser pages. |
-| `desktop/` | The Windows app (Tauri): `src-tauri/src/main.rs` and the pages in `ui/`. |
-| `wsl/` | Builds the small Linux system that the Windows app puts into WSL. |
-| `Dockerfile`, `compose*.yml`, `docker/` | The Linux version. |
+| `anywhere/` | The server: a Python package and command, both called `anywhere`. `server.py` web and sign-in, `sessions.py` Wine and virtual screens, `users.py` passwords and codes, `appliance.py` what the desktop app calls, `web/` the browser pages. |
+| `desktop/` | The desktop app (Tauri): `src-tauri/src/main.rs`, with `windows.rs` (WSL) and `linux.rs` (sandbox) for what differs, and the pages in `ui/`. `src-tauri/linux/` has the `.deb` scripts and the AppArmor profile. |
+| `wsl/` | Builds the small Linux system that both desktop apps install. |
+| `Dockerfile`, `compose*.yml`, `docker/` | The Docker version. |
 | `tests/` | Unit tests, a browser test with a stand-in for Tally (`e2e`), and the file-lock experiment (`wine_locking`). |
 
 Windows and Linux run the same server and the same Wine version. How it fits together: [how-it-works.md](how-it-works.md).
@@ -19,8 +19,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Release
 
 1. Raise the version in `anywhere/__init__.py`, `desktop/src-tauri/Cargo.toml`, `Cargo.lock` and `tauri.conf.json`. All must match.
-2. `scripts/package.sh` builds `dist/<version>/booksanywhere_<version>_x64-setup.exe` in Docker. It asks for the sudo password and needs the `ecombites-oms-dev` image, or another one with Rust, Tauri, cargo-xwin and NSIS named in `BUILD_IMAGE`. Only the two newest builds are kept.
-3. Install it on a Windows PC and try it with the real Tally.
+2. `scripts/package.sh` builds `booksanywhere_<version>_x64-setup.exe` and `booksanywhere_<version>_amd64.deb` in `dist/<version>/`, in Docker. It asks for the sudo password and needs the `ecombites-oms-dev` image, or another one with Rust, Tauri, cargo-xwin and NSIS named in `BUILD_IMAGE`. Only the two newest builds are kept.
+3. Install them on a Windows PC and a Linux PC and try them with the real Tally.
 4. `scripts/github-release.sh <version>` publishes it on GitHub.
 
 ## Rules learned the hard way
@@ -32,6 +32,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **A new tunnel address is shown 15 seconds after it connects.** Looking it up earlier makes the "not found" answer stick for a minute.
 - **Through a `trycloudflare.com` address only users with an authenticator code may sign in.**
 - **The Windows download is kept small** by `wsl/trim.sh` (removes unused packages by force, so `apt` is broken in there afterwards) and by xz. The app turns the `.tar.xz` back into a plain `.tar` for WSL, because older versions of WSL can't read xz. After changing the list, try installing Tally, opening a company, and exporting to PDF and Excel.
+- **Texts for one system only** are marked with `data-on="windows"` or `data-on="linux"` in `ui/index.html`.
+- **On Linux, never start the sandbox with `--die-with-parent`.** It means the thread that started it, and Tauri's threads come and go. The server ends when its standard input closes.
+- **On Linux the system and Tally are in separate folders** (`root` and `home` in `~/.local/share/BooksAnywhere-server`), so replacing the system keeps Tally. On Windows it doesn't.
 - **An app update keeps the old Linux system.** Only a first setup, or a raised `SYSTEM` number, installs the new one.
 - **Full screen means the whole page,** not only the Tally area. On PCs with a touchscreen noVNC draws the mouse pointer outside that area, and it vanishes.
 - **The web pages must link to the source code.** The AGPL asks for that.

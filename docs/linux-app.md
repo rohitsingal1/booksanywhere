@@ -1,0 +1,48 @@
+# The Linux app
+
+For a 64-bit Linux computer with a desktop that stays on: Ubuntu 24.04, Linux Mint 22, Debian 12 or later. It needs no Docker. The app installs a small Linux system with Wine and this project's server into your home folder and runs it in a sandbox, as you, without administrator rights.
+
+## Set up
+
+1. Download `booksanywhere_<version>_amd64.deb` and install it:
+   ```sh
+   sudo apt install ./booksanywhere_*_amd64.deb
+   ```
+2. Open **BooksAnywhere** from the menu and press **Set up**. It takes a minute or two.
+3. On **Home**, add an admin user. The browser buttons stay off until there is one.
+4. Press **Choose file**, pick the installer from Tally's website, then **Open browser to install**. Sign in and choose **Run the Tally installer**. If a "File not found" box appears near the end, press OK: Tally only wanted to refresh the desktop icons.
+5. Open Tally, set its data path to `T:\` and activate your licence. The **Folders** page explains the drive letters.
+
+If port 8080 is taken, the app says so and offers a free one.
+
+Closing the window keeps the server running. To stop it, right-click the icon near the clock, or use **Settings**, **Stop the server and quit**. Some desktops, such as GNOME without its AppIndicator extension, show no icon: open the app again to get the window back.
+
+Access from anywhere, updating Tally and keeping several versions work as in the [Windows guide](windows.md#access-from-anywhere).
+
+## Where things are
+
+| Folder | Contents |
+| --- | --- |
+| `~/BooksAnywhere` | Your company data (T:), exports (E:) and Tally's setup files (I:), unless you chose others. |
+| `~/.local/share/BooksAnywhere-server` | The server. `home` in it has Tally, its licence and the users. |
+| `~/.local/share/com.ecombites.booksanywhere` | The app's settings and `server.log`. |
+
+## Update or remove
+
+Ask everyone to quit Tally first, then quit the app. To update, install the newer `.deb` the same way. Tally, its licence and the users stay.
+
+```sh
+sudo apt remove books-anywhere
+```
+
+This keeps the folders above. Surrender the licence in Tally before you delete `BooksAnywhere-server`.
+
+## Good to know
+
+- People who sign in can reach the three chosen folders, not the rest of the computer.
+- Ubuntu 24.04 lets only named programs create sandboxes. The package adds an AppArmor profile for this app, `/etc/apparmor.d/booksanywhere`, and removes it again with the app.
+- Tally ties its licence to the machine. Activation in this app hasn't been tested yet.
+
+## What has been tested
+
+On Ubuntu 24.04, with the program from the package: setup, a port that is taken, users, starting in the background, a crash, quitting, and replacing an old server without losing Tally. A stand-in for Tally passes the two-person browser test. Not yet tested: installing the package with `apt`, its AppArmor profile, access from anywhere, the real Tally in this app, and other Linux versions.

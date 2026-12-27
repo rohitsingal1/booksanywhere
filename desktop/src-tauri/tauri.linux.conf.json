@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "longDescription": "Runs your own licensed TallyPrime on this computer and shows it in any browser. Contains no Tally software. An independent project, not affiliated with Tally Solutions.",
+    "linux": {
+      "deb": {
+        "section": "misc",
+        "depends": ["bubblewrap", "tar", "xdg-utils"],
+        "files": { "/usr/share/booksanywhere/apparmor": "linux/apparmor" },
+        "postInstallScript": "linux/postinst",
+        "postRemoveScript": "linux/postrm"
+      }
+    }
+  }
+}

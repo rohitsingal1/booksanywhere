@@ -6,7 +6,7 @@ Tally runs on one computer that you own. Everything else is just a browser. Your
 
 ![TallyPrime in a browser, in Educational mode with a demo company](docs/images/desktop.png)
 
-**[Download for Windows](https://github.com/rohitsingal1/booksanywhere/releases)** · [Windows guide](docs/windows.md) · [Linux guide](docs/linux.md) · [WhatsApp community](https://chat.whatsapp.com/JXnb4ZMEYtU5R2rZ6OZtVe) · [Email](mailto:exportnook@gmail.com)
+**[Download for Windows or Linux](https://github.com/rohitsingal1/booksanywhere/releases)** · [Windows guide](docs/windows.md) · [Linux app guide](docs/linux-app.md) · [Docker guide](docs/linux.md) · [WhatsApp community](https://chat.whatsapp.com/JXnb4ZMEYtU5R2rZ6OZtVe) · [Email](mailto:exportnook@gmail.com)
 
 > **Status: beta.** TallyPrime 7.2.1 installs and runs in our tests in Educational mode, with two people at once. Licence activation hasn't been tested yet. Try it on a **copy** of your data first and please report what you find.
 
@@ -52,10 +52,20 @@ For 64-bit Windows 10 (2004 or later) or 11. No Docker and no Cloudflare account
 
 A fixed address on your own domain is **optional**. Details: [docs/windows.md](docs/windows.md). To build the installer yourself, run `scripts/package.sh`.
 
+## Linux: the same app
+
+For 64-bit Ubuntu 24.04, Linux Mint 22, Debian 12 or later. No Docker needed. [Download](https://github.com/rohitsingal1/booksanywhere/releases) the `.deb`, then:
+
+```sh
+sudo apt install ./booksanywhere_*_amd64.deb
+```
+
+Open **BooksAnywhere** from the menu, press **Set up**, and carry on as on Windows from step 2. Details: [docs/linux-app.md](docs/linux-app.md). For a server without a desktop, use Docker, below.
+
 ## What you need
 
 - A Tally licence. This project contains no Tally code, no crack and no licence workaround.
-- An always-on x86-64 computer: Windows with the app above, or Linux with Docker. Docker on an Intel Mac should work but is untested. Apple Silicon Macs and Raspberry Pi can't be the host, though they work fine as viewers.
+- An always-on x86-64 computer: Windows or Linux with the app above, or Linux with Docker. Docker on an Intel Mac should work but is untested. Apple Silicon Macs and Raspberry Pi can't be the host, though they work fine as viewers.
 - Only for a permanent address: a free Cloudflare account and a domain on it.
 
 ### Your licence and remote use
@@ -117,6 +127,6 @@ Copyright © 2026 Rohit Singal.
 
 BooksAnywhere is free software under the [GNU Affero General Public License](LICENSE), version 3 or later. You may use, share and change it, also in a business. If you give a changed version to others, or let them use it over a network, you must offer them its source code under the same licence. It comes with no warranty.
 
-The Windows installer also contains a small Ubuntu system. Its packages keep their own licences and are unchanged, except that Wine's debug data and parts nobody needs here (3D drivers, video codecs, scanners) are removed. Among them are Wine (LGPL, from [WineHQ](https://dl.winehq.org/wine/source/)), TigerVNC and Openbox (GPL) and noVNC (MPL), with sources at [Ubuntu](https://packages.ubuntu.com/source/noble/), and [cloudflared](https://github.com/cloudflare/cloudflared) (Apache 2.0). Their licence texts are in `/usr/share/doc` inside it. [wsl/build-root.sh](wsl/build-root.sh) and [wsl/trim.sh](wsl/trim.sh) show exactly how it is put together. It contains no Tally software.
+The Windows installer and the Linux package also contain a small Ubuntu system. Its packages keep their own licences and are unchanged, except that Wine's debug data and parts nobody needs here (3D drivers, video codecs, scanners) are removed. Among them are Wine (LGPL, from [WineHQ](https://dl.winehq.org/wine/source/)), TigerVNC and Openbox (GPL) and noVNC (MPL), with sources at [Ubuntu](https://packages.ubuntu.com/source/noble/), and [cloudflared](https://github.com/cloudflare/cloudflared) (Apache 2.0). Their licence texts are in `/usr/share/doc` inside it. [wsl/build-root.sh](wsl/build-root.sh) and [wsl/trim.sh](wsl/trim.sh) show exactly how it is put together. It contains no Tally software.
 
 BooksAnywhere is an independent project, not affiliated with or endorsed by Tally Solutions. Tally and TallyPrime are trademarks of their owner and are used here only to say what the software works with.

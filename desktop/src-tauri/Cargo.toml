@@ -1,7 +1,7 @@
 [package]
 name = "booksanywhere"
-description = "BooksAnywhere for Windows"
-version = "0.2.2"
+description = "The BooksAnywhere desktop app"
+version = "0.3.0"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/rohitsingal1/booksanywhere"
 edition = "2021"
