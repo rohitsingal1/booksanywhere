@@ -15,9 +15,10 @@ Read first: [development.md](development.md) (layout, checks, release, rules lea
 - Before you push: `ruff check .`, `ruff format --check .` and `pytest`. After changes to sessions or the browser pages, also the browser test.
 - Say plainly what was tested, and what wasn't.
 - Keep disk use low: only the two newest builds in `dist/`, and clear your own temporary files when a piece of work is finished.
+- Whenever the version changes, [apps.ecombites.com](https://apps.ecombites.com/) has to be updated as well. A release isn't finished until that page shows the new version (see Download page below).
 - Keep these documents up to date. All of them live in `docs/`, except the README.
 
 ## Other places
 
-- Download page: the separate `ecombites-site` project. After a GitHub release, `./publish-booksanywhere.sh <version> "note"` there turns the download on.
+- Download page: the separate `ecombites-site` project. After a GitHub release, `./publish-booksanywhere.sh <version> "note"` there puts it on apps.ecombites.com. Only the newest version stays on that page.
 - How-to video: `ecombites-videos/booksanywhere`.
