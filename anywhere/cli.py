@@ -52,6 +52,10 @@ def main() -> None:
         "confirm", help="for programs: read 'KEY CODE' and save the key if the code is right"
     )
     confirm.add_argument("name")
+    check = user.add_parser(
+        "check", help="for programs: read a password and a code, a line each, and say whether that is an admin"
+    )
+    check.add_argument("name")
     listing = user.add_parser("list", help="list users")
     listing.add_argument("--json", action="store_true", help="for programs")
     args = parser.parse_args()
@@ -90,6 +94,12 @@ def main() -> None:
         if not right:
             sys.exit("That code didn't match. Type the newest one, and check the clocks of the phone and PC.")
         print(f"{args.name} now needs a code to sign in.")
+    elif args.action == "check":
+        password, code = (sys.stdin.readline().rstrip("\r\n") for _ in range(2))
+        answer = users.check(args.name, password, code)
+        if answer != "bad" and not users.load()[args.name]["admin"]:
+            answer = "staff"
+        print(answer)
     elif args.action == "remove":
         if users.only_admin(args.name):
             sys.exit("This is the only admin. Make someone else an admin first.")

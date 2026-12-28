@@ -15,6 +15,8 @@
         <button id="start" class="primary" hidden>Start</button>
         <button id="stop" hidden>Stop</button>
         <button id="browser" class="primary" hidden>Open in browser</button>
+        <button id="lock" hidden>Lock</button>
+        <button id="unlock" hidden>Unlock</button>
       </span>
     </div>
     <div id="progress" hidden><progress id="bar" max="1" aria-labelledby="status"></progress><span id="elapsed"></span></div>
@@ -58,6 +60,10 @@
     </section>
 
     <div id="home" role="tabpanel" aria-labelledby="tab-home" hidden>
+      <div id="locked" class="notice" hidden>
+        <span><b>Locked.</b> Only an admin can stop the server or change users, folders and settings.</span>
+        <button id="unlock-home">Unlock</button>
+      </div>
       <ol class="steps">
         <li id="step-admin">
           <div><h2>Add an admin user</h2><p id="admin-text"></p></div>
@@ -198,6 +204,20 @@
 
   <footer><span>Free software by Rohit Singal</span><span>
     <button data-link="site">ecombites apps</button> · <button data-link="whatsapp">WhatsApp community</button> · <button data-link="email">Email</button></span></footer>
+
+  <dialog id="unlock-dialog" aria-labelledby="unlock-title">
+    <form id="unlock-form">
+      <h2 id="unlock-title">Admin sign-in</h2>
+      <p class="hint">Use the name and password of any admin from the Users list. The app locks again after 10 minutes without use, or when you close its window.</p>
+      <label>Name<input id="unlock-name" required maxlength="31" autocomplete="off"></label>
+      <label>Password<input id="unlock-password" type="password" required autocomplete="off"></label>
+      <label id="unlock-code-row" hidden>6-digit code from the authenticator app
+        <input id="unlock-code" inputmode="numeric" autocomplete="off" maxlength="7"></label>
+      <p class="error" id="unlock-error" role="alert"></p>
+      <p class="hint">Forgot it? Another admin can set a new one. If there is none, see the guide under Help and about.</p>
+      <p class="row end"><button type="button" data-close>Cancel</button><button class="primary">Unlock</button></p>
+    </form>
+  </dialog>
 
   <dialog id="user-dialog">
     <form id="user">

@@ -17,6 +17,8 @@ let users = null;        // null until they have been read
 let link = { on: false, url: "", connected: false, error: "" };  // access from anywhere
 let picked = "";         // Tally setup file chosen in this window
 let applied = "";        // the settings the running server was started with
+let gate = { locked: true, name: "", has_admin: false };  // the app itself refuses too, see guard() in main.rs
+const forAdmins = ["people", "folders", "outside", "settings"];
 let tab = "home", busy = false, editing = null;
 
 function settings() {
@@ -34,13 +36,21 @@ $("message-close").onclick = () => say("");
 
 function render() {
   const ready = phase === "ready", up = ready && server === "running";
-  const admin = Boolean(users?.some((user) => user.admin));
+  const locked = gate.locked && gate.has_admin && (ready || phase === "old");
+  const admin = locked || Boolean(users?.some((user) => user.admin));
+  if (locked && forAdmins.includes(tab)) tab = "home";
   for (const id of ["setup", "restart", "old"]) $(id).hidden = phase !== id;
   $("tabs").hidden = !ready;
   for (const id of tabs) {
     $(id).hidden = !ready || tab !== id;
     $("tab-" + id).setAttribute("aria-selected", tab === id);
+    $("tab-" + id).hidden = locked && forAdmins.includes(id);
   }
+  $("locked").hidden = $("unlock").hidden = !locked;
+  $("lock").hidden = locked || !gate.name;
+  $("lock").title = `Unlocked by ${gate.name}`;
+  $("lock").disabled = $("unlock").disabled = busy;
+  $("step-admin").hidden = $("step-tally").hidden = locked;
   $("main").inert = busy;
   $("start").hidden = !ready || server !== "stopped";
   $("stop").hidden = !ready || server === "stopped";
@@ -75,7 +85,7 @@ function render() {
   const s = settings(), address = `http://localhost:${s.port}`;
   for (const id of ["address", "port-address", "tunnel-address"]) $(id).textContent = address;
   for (const id of folders) $("show-" + id).textContent = s[id];
-  $("changed").hidden = !ready || server === "stopped" || !applied || JSON.stringify(s) === applied;
+  $("changed").hidden = !ready || locked || server === "stopped" || !applied || JSON.stringify(s) === applied;
   renderUsers();
 
   const coded = (users || []).some((user) => user.two_factor);
@@ -147,6 +157,7 @@ function stage(label) {
 
 async function load() {
   const o = await invoke("overview");
+  gate = await invoke("gate");
   phase = o.waiting_for_restart ? "restart" : !o.installed ? "setup" : o.outdated ? "old" : "ready";
   fields.forEach((f) => ($(f).value = o.settings[f]));
   applied = JSON.stringify(settings());
@@ -156,21 +167,89 @@ async function load() {
   if (phase === "ready") await readUsers();
 }
 async function readUsers() {
-  users = await invoke("users");
+  users = gate.locked ? null : await invoke("users");
   render();
 }
 async function refresh() {
   if (busy || phase !== "ready") return;
   const now = await invoke("running", { port: JSON.parse(applied).port }).catch(() => "stopped");
   const lately = await invoke("link").catch(() => link);
+  const lock = await invoke("gate").catch(() => gate);
   if (busy) return;
+  if (lock.locked && !gate.locked) return lockedNow();
+  gate = lock;
   server = now;
   link = lately;
   if (server !== "starting") progressDone(); else if (!ticking) progress(null);
   render();
 }
 
+// ---- The lock ----
+
+// Forget what only an admin may see, also in fields and open dialogs.
+async function lockedNow() {
+  gate = { ...gate, locked: true, name: "" };
+  users = null;
+  picked = "";
+  document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+  render();
+  if (busy) stale = true; else await load().catch(problem);
+}
+let stale = false;  // locked during some work: read everything again after it
+let next = null;  // what to do once an admin has signed in
+function asAdmin(job = () => {}) {
+  if (!gate.locked) return job();
+  if ($("unlock-dialog").open) $("unlock-dialog").close();
+  next = job;
+  $("unlock-dialog").showModal();
+  $("unlock-name").focus();
+}
+$("unlock-dialog").onclose = () => {
+  $("unlock-form").reset();
+  $("unlock-code-row").hidden = true;
+  $("unlock-error").textContent = "";
+  next = null;
+};
+$("unlock-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const button = $("unlock-form").querySelector(".primary");
+  if (button.disabled) return;
+  button.disabled = true;
+  $("unlock-error").textContent = "";
+  try {
+    const answer = await invoke("unlock", {
+      name: $("unlock-name").value.trim().toLowerCase(), password: $("unlock-password").value,
+      code: $("unlock-code").value.replace(/\s/g, ""),
+    });
+    if (answer === "code") {
+      $("unlock-code-row").hidden = false;
+      $("unlock-code").focus();
+    } else {
+      const job = next;
+      $("unlock-dialog").close();
+      say("");
+      await load();
+      job?.();
+    }
+  } catch (error) {
+    $("unlock-error").textContent = String(error);
+    ($("unlock-code-row").hidden ? $("unlock-password") : $("unlock-code")).select();
+  }
+  button.disabled = false;
+};
+$("unlock").onclick = $("unlock-home").onclick = () => asAdmin();
+$("lock").onclick = () => invoke("lock").catch(problem);
+let touched = 0;
+for (const kind of ["pointerdown", "keydown", "wheel"]) {
+  addEventListener(kind, () => {
+    if (gate.locked || Date.now() - touched < 5000) return;
+    touched = Date.now();
+    invoke("touch").catch(() => {});
+  }, { capture: true, passive: true });
+}
+
 function problem(error) {
+  if (String(error) === "LOCKED") return lockedNow().then(() => asAdmin());
   if (String(error).includes("PORT_IN_USE")) return portForm();
   say(String(error));
 }
@@ -184,6 +263,7 @@ async function work(label, job) {
   try { await job(); } catch (error) { failed = error; }
   busy = false;
   progressDone();
+  if (stale) { stale = false; await load().catch(problem); }
   render();
   await refresh();
   if (failed !== null) problem(failed);
@@ -205,20 +285,24 @@ const install = (replace) => work("Setting up…", async () => {
   await startServer();
 });
 $("install").onclick = $("retry").onclick = () => install(false);
-$("replace").onclick = () => ask("Replace the server?", linux
+$("replace").onclick = () => asAdmin(() => ask("Replace the server?", linux
   ? "Your Tally, its licence activation, the users and your folders are kept."
-  : "The Tally inside it, its licence activation and the users are deleted. Your folders and the Tally on Windows are kept.", linux ? "Replace" : "Delete and replace", () => install(true));
+  : "The Tally inside it, its licence activation and the users are deleted. Your folders and the Tally on Windows are kept.", linux ? "Replace" : "Delete and replace", () => install(true)));
 $("restart-now").onclick = () => invoke("restart_windows").catch(problem);
 $("quit").onclick = () => invoke("quit_app").catch(problem);
 $("start").onclick = () => work("Starting the server…", startServer);
 const quitFirst = "Quit Tally in every browser first. Anything not yet saved in Tally will be lost.";
-$("stop").onclick = () => ask("Stop the server?", quitFirst, "Stop", () => work("Stopping…", () => invoke("stop")));
+$("stop").onclick = () => asAdmin(() => ask("Stop the server?", quitFirst, "Stop", () => work("Stopping…", () => invoke("stop"))));
 $("apply").onclick = () => ask("Restart the server?", quitFirst, "Restart", () => work("Stopping…", async () => {
   await invoke("stop");
   await startServer();
 }));
 
 async function portForm() {
+  if (gate.locked) {
+    say(`Port ${settings().port} is used by another program, so the server can't start. An admin can unlock this app and choose another port.`);
+    return;
+  }
   const old = settings().port, free = await invoke("free_port", { after: old }).catch(() => null);
   $("port-old").textContent = old;
   $("port-new").value = free || "";
@@ -331,6 +415,7 @@ $("user").onsubmit = async (event) => {
     });
     $("user-dialog").close();
     $("password").value = "";
+    gate = await invoke("gate");
     await readUsers();
     say("");
     if (wanted && !had) await askForCode(name).catch(problem);
@@ -350,11 +435,16 @@ for (const id of ["port", "max_sessions", "tunnel_token"]) $(id).oninput = rende
 $("autostart").onchange = () => invoke("set_autostart", { on: $("autostart").checked }).catch(problem);
 
 function openTab(id) { tab = id; render(); }
-tabs.forEach((id, i) => {
+tabs.forEach((id) => {
   $("tab-" + id).onclick = () => openTab(id);
   $("tab-" + id).onkeydown = (event) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (step) { const next = tabs[(i + step + tabs.length) % tabs.length]; openTab(next); $("tab-" + next).focus(); }
+    if (step) {
+      const shown = tabs.filter((name) => !$("tab-" + name).hidden);
+      const other = shown[(shown.indexOf(id) + step + shown.length) % shown.length];
+      openTab(other);
+      $("tab-" + other).focus();
+    }
   };
 });
 function ask(title, message, yes, job) {
@@ -368,6 +458,8 @@ document.querySelectorAll("[data-close]").forEach((button) => (button.onclick = 
 
 listen("step", (event) => stage(event.payload));
 listen("progress", (event) => { if (busy) progress(event.payload); });
+listen("locked", lockedNow);
+listen("unlock-to-quit", () => asAdmin(() => invoke("quit_app").catch(problem)));
 listen("problem", (event) => problem(event.payload));
 render();
 load().catch(problem).finally(() => {

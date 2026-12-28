@@ -118,3 +118,6 @@ dialog label:not(.check) { display: grid; gap: 4px; font-weight: 600; }
 .whatsapp { background: #15803d; border-color: #15803d; color: #fff; }
 footer { max-width: 860px; margin: 0 auto; padding: 14px 24px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; color: var(--soft); font-size: .88rem; }
 footer button { border: 0; background: none; padding: 0; color: var(--main); font-weight: 400; text-decoration: underline; }
+/* With only one step left to see, a number means nothing. */
+#locked:not([hidden]) ~ .steps > li { grid-template-columns: 1fr auto; }
+#locked:not([hidden]) ~ .steps > li::before { display: none; }

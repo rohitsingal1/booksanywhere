@@ -12,9 +12,25 @@ For a 64-bit Windows 10 (version 2004 or later) or Windows 11 computer that stay
 
 If port 8080 is taken, the app says so and offers a free one.
 
-Closing the window keeps the server running. To stop it, right-click the icon near the clock.
+Closing the window keeps the server running. To stop it, right-click the icon near the clock. That needs an [admin](#the-lock).
 
 If Tally closes by itself, look in `%APPDATA%\com.ecombites.booksanywhere\server.log`.
+
+## The lock
+
+The app window is locked, so that nobody else at this computer can change your users or settings. Any admin from the **Users** list can unlock it with their name and password, and their authenticator code if they use one. It locks again with the **Lock** button, when you close the window, and after 10 minutes without use.
+
+While it is locked, people can start the server, open Tally in the browser and read the help. Only an admin can stop or quit the server, choose a Tally setup file, or change anything else. Until there is a first admin, nothing is locked.
+
+**What the lock can't do:** someone who uses the same Windows account can still open your data folder in Explorer, or reset a password with the command below. If others use this PC, give them their own Windows account without administrator rights.
+
+**Forgot the only admin's password?** Open *Command Prompt* in the Windows account that runs the app, and set a new one (here for `owner`):
+
+```bat
+wsl -d BooksAnywhere -u root --cd / --exec /usr/local/bin/anywhere user edit owner --password
+```
+
+If the phone with the authenticator app is lost too, add `--no-2fa` at the end.
 
 ## Access from anywhere
 

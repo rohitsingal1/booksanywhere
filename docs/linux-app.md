@@ -15,9 +15,23 @@ For a 64-bit Linux computer with a desktop that stays on: Ubuntu 24.04, Linux Mi
 
 If port 8080 is taken, the app says so and offers a free one.
 
-Closing the window keeps the server running. To stop it, right-click the icon near the clock, or use **Settings**, **Stop the server and quit**. Some desktops, such as GNOME without its AppIndicator extension, show no icon: open the app again to get the window back.
+Closing the window keeps the server running. To stop it, right-click the icon near the clock, or use **Settings**, **Stop the server and quit**. Both need an [admin](#the-lock). Some desktops, such as GNOME without its AppIndicator extension, show no icon: open the app again to get the window back.
 
 Access from anywhere, updating Tally and keeping several versions work as in the [Windows guide](windows.md#access-from-anywhere).
+
+## The lock
+
+The app window is locked, so that nobody else at this computer can change your users or settings. Any admin from the **Users** list can unlock it with their name and password, and their authenticator code if they use one. It locks again with the **Lock** button, when you close the window, and after 10 minutes without use.
+
+While it is locked, people can start the server, open Tally in the browser and read the help. Only an admin can stop or quit the server, choose a Tally setup file, or change anything else. Until there is a first admin, nothing is locked.
+
+**What the lock can't do:** someone who uses the same account on this computer can still open your data folder, or reset the users as below. If others use this computer, give them their own account.
+
+**Forgot the only admin's password?** Put the list of users aside, then restart the computer. The app then asks for a first admin again, and you add the others anew. Tally, its licence and your data stay.
+
+```sh
+cd ~/.local/share/BooksAnywhere-server/home/state && mv users.json users-old.json
+```
 
 ## AppImage
 

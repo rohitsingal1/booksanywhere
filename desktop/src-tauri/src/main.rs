@@ -13,7 +13,9 @@ use std::time::{Duration, Instant};
 #[cfg_attr(windows, path = "windows.rs")]
 #[cfg_attr(not(windows), path = "linux.rs")]
 mod system;
+mod lock;
 
+use lock::{Lock, Now};
 use serde::{Deserialize, Serialize};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
@@ -25,6 +27,8 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 const SYSTEM: &str = "2";
 /// The page turns this into an explanation and a way to choose another port.
 const PORT_IN_USE: &str = "PORT_IN_USE";
+/// The page turns this into the admin sign-in.
+const LOCKED: &str = "LOCKED";
 /// A rough allowance for what the installer can't measure: Tally with its Wine files.
 const TALLY_BYTES: u64 = 1_000_000_000;
 
@@ -119,6 +123,108 @@ fn decode(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+// ---- The lock ----
+
+/// The second part is held while a password is checked, so that tries can't run side by side.
+#[derive(Default)]
+struct Gate(Mutex<Lock>, Mutex<()>);
+
+#[derive(Serialize)]
+struct GateView {
+    locked: bool,
+    /// Who unlocked it.
+    name: String,
+    has_admin: bool,
+}
+
+/// `fresh`: don't rely on an earlier "no". A "yes" stays true, because the last admin can't be removed.
+fn has_admin(app: &AppHandle, fresh: bool) -> Answer<bool> {
+    let known = app.state::<Gate>().0.lock().unwrap().has_admin;
+    match known {
+        Some(true) => return Ok(true),
+        Some(false) if !fresh => return Ok(false),
+        _ => {}
+    }
+    if !system::installed(app) {
+        return Ok(false);
+    }
+    let found = list_users(app)?.as_array().is_some_and(|all| all.iter().any(|user| user["admin"] == true));
+    app.state::<Gate>().0.lock().unwrap().has_admin = Some(found);
+    Ok(found)
+}
+
+/// Every command that changes something, or shows something private, starts with this.
+/// Hiding buttons in the page is only for looks.
+fn guard(app: &AppHandle) -> Answer<()> {
+    {
+        let state = app.state::<Gate>();
+        let (mut lock, now) = (state.0.lock().unwrap(), Now::read());
+        if lock.admin(now).is_some() {
+            lock.touch(now);
+            return Ok(());
+        }
+    }
+    if has_admin(app, true)? {
+        return Err(LOCKED.into());
+    }
+    Ok(())
+}
+
+/// Whether to hide private things. If in doubt, yes.
+fn is_locked(app: &AppHandle) -> bool {
+    let unlocked = app.state::<Gate>().0.lock().unwrap().admin(Now::read()).is_some();
+    !unlocked && has_admin(app, false).unwrap_or(true)
+}
+
+fn lock_window(app: &AppHandle) {
+    app.state::<Gate>().0.lock().unwrap().lock();
+    let _ = app.emit("locked", ());
+}
+
+#[tauri::command(async)]
+fn gate(app: AppHandle) -> Answer<GateView> {
+    let has_admin = has_admin(&app, false)?;
+    let name = app.state::<Gate>().0.lock().unwrap().admin(Now::read()).unwrap_or_default().to_string();
+    Ok(GateView { locked: has_admin && name.is_empty(), name, has_admin })
+}
+
+/// Any admin may unlock. Returns "ok", or "code" when the authenticator code is needed too.
+#[tauri::command(async)]
+fn unlock(app: AppHandle, name: String, password: String, code: String) -> Answer<&'static str> {
+    check_name(&name)?;
+    let state = app.state::<Gate>();
+    let _one_at_a_time = state.1.lock().unwrap();
+    if let Some(seconds) = state.0.lock().unwrap().wait(Now::read()) {
+        return Err(format!("Too many wrong tries. Try again in {seconds} seconds."));
+    }
+    let said = user_command(&app, &["check", &name], &format!("{password}\n{code}"))?;
+    let wrong = match said.as_str() {
+        "ok" => {
+            let mut lock = state.0.lock().unwrap();
+            lock.has_admin = Some(true);
+            lock.unlock(&name, Now::read());
+            return Ok("ok");
+        }
+        "code" if code.is_empty() => return Ok("code"),
+        "code" => "That code didn't match. Type the newest one, and check the clocks of the phone and this computer.",
+        "staff" => "Only an admin can unlock this app.",
+        _ => "Wrong name or password.",
+    };
+    state.0.lock().unwrap().failed(Now::read());
+    Err(wrong.into())
+}
+
+#[tauri::command(async)]
+fn lock(app: AppHandle) {
+    lock_window(&app);
+}
+
+/// The page reports typing and clicks, but not its own regular questions.
+#[tauri::command(async)]
+fn touch(app: AppHandle) {
+    app.state::<Gate>().0.lock().unwrap().touch(Now::read());
+}
+
 // ---- One-time setup ----
 
 fn step(app: &AppHandle, message: &str) {
@@ -165,6 +271,7 @@ fn free_bytes(app: &AppHandle) -> u64 {
 /// replace an outdated server. On Windows that deletes the Tally and users in it.
 #[tauri::command(async)]
 fn setup(app: AppHandle, settings: Settings, replace: bool) -> Answer<String> {
+    guard(&app)?;
     let mut settings = settings;
     let saved = read_settings(&app)?;
     let asked = saved.asked_for_wsl;
@@ -186,6 +293,9 @@ fn setup(app: AppHandle, settings: Settings, replace: bool) -> Answer<String> {
         step(&app, "Removing the old server…");
         stop_server(&app);
         system::remove()?;
+        if !system::KEEPS_USERS {
+            *app.state::<Gate>().0.lock().unwrap() = Lock::default();
+        }
     }
     if free_bytes(&app) < system::need_bytes(&app) {
         return Err("There isn't enough free space on this drive.".into());
@@ -391,11 +501,15 @@ fn stop_tunnel(app: &AppHandle) {
 fn link(app: AppHandle) -> Link {
     let mut link = app.state::<Tunnel>().1.lock().unwrap().clone();
     link.connected = link.since.is_some_and(|since| since.elapsed() > SETTLE);
+    if is_locked(&app) {
+        link.url.clear();
+    }
     link
 }
 
 #[tauri::command(async)]
 fn set_share(app: AppHandle, on: bool) -> Answer<()> {
+    guard(&app)?;
     let mut settings = read_settings(&app)?;
     settings.share = on;
     save_settings(&app, &settings)?;
@@ -409,7 +523,10 @@ fn set_share(app: AppHandle, on: bool) -> Answer<()> {
 
 #[tauri::command(async)]
 fn overview(app: AppHandle) -> Answer<Overview> {
-    let settings = read_settings(&app)?;
+    let mut settings = read_settings(&app)?;
+    if is_locked(&app) {
+        settings.tunnel_token.clear();
+    }
     let installed = system::installed(&app);
     Ok(Overview {
         installed,
@@ -431,17 +548,24 @@ fn running(app: AppHandle, port: u16) -> &'static str {
     }
 }
 
+/// Anyone may start the server, but without an admin it starts with the saved settings.
 #[tauri::command(async)]
 fn start(app: AppHandle, mut settings: Settings) -> Answer<()> {
-    settings.share = read_settings(&app)?.share;
+    let saved = read_settings(&app)?;
+    if guard(&app).is_err() {
+        return start_server(&app, &saved);
+    }
+    settings.share = saved.share;
     check(&settings)?;
     save_settings(&app, &settings)?;
     start_server(&app, &settings)
 }
 
 #[tauri::command(async)]
-fn stop(app: AppHandle) {
+fn stop(app: AppHandle) -> Answer<()> {
+    guard(&app)?;
     stop_server(&app);
+    Ok(())
 }
 
 /// `anywhere user ...` inside the server.
@@ -475,24 +599,49 @@ fn check_name(name: &str) -> Answer<()> {
     Ok(())
 }
 
+fn list_users(app: &AppHandle) -> Answer<serde_json::Value> {
+    serde_json::from_str(&user_command(app, &["list", "--json"], "")?).map_err(text)
+}
+
 #[tauri::command(async)]
 fn users(app: AppHandle) -> Answer<serde_json::Value> {
-    serde_json::from_str(&user_command(&app, &["list", "--json"], "")?).map_err(text)
+    guard(&app)?;
+    list_users(&app)
 }
 
 #[tauri::command(async)]
 fn add_user(app: AppHandle, name: String, password: String, admin: bool) -> Answer<String> {
+    guard(&app)?;
     check_name(&name)?;
     let mut args = vec!["add", name.as_str()];
     if admin {
         args.push("--admin");
     }
-    user_command(&app, &args, &password)
+    let done = user_command(&app, &args, &password)?;
+    if admin {
+        // Whoever makes the first admin knows that password, so don't ask for it again right away.
+        let state = app.state::<Gate>();
+        let mut lock = state.0.lock().unwrap();
+        if lock.has_admin != Some(true) {
+            lock.has_admin = Some(true);
+            lock.unlock(&name, Now::read());
+        }
+    }
+    Ok(done)
+}
+
+/// An admin who lost that role, or was deleted, can't go on.
+fn lock_out(app: &AppHandle, name: &str) {
+    let own = app.state::<Gate>().0.lock().unwrap().admin(Now::read()) == Some(name);
+    if own {
+        lock_window(app);
+    }
 }
 
 /// An empty password keeps the present one. Codes are only turned off here: `confirm_key` turns them on.
 #[tauri::command(async)]
 fn edit_user(app: AppHandle, name: String, password: String, admin: bool, two_factor: bool) -> Answer<String> {
+    guard(&app)?;
     check_name(&name)?;
     let mut args = vec!["edit", name.as_str()];
     args.push(if admin { "--admin" } else { "--no-admin" });
@@ -502,12 +651,17 @@ fn edit_user(app: AppHandle, name: String, password: String, admin: bool, two_fa
     if !password.is_empty() {
         args.push("--password");
     }
-    user_command(&app, &args, &password)
+    let done = user_command(&app, &args, &password)?;
+    if !admin {
+        lock_out(&app, &name);
+    }
+    Ok(done)
 }
 
 /// A key for an authenticator app, with its QR code. Made here, so it never leaves this computer.
 #[tauri::command(async)]
 fn new_key(app: AppHandle, name: String) -> Answer<serde_json::Value> {
+    guard(&app)?;
     check_name(&name)?;
     let mut made: serde_json::Value =
         serde_json::from_str(&user_command(&app, &["key", &name], "")?).map_err(text)?;
@@ -519,6 +673,7 @@ fn new_key(app: AppHandle, name: String) -> Answer<serde_json::Value> {
 /// Saves the key, if the code from the phone is right.
 #[tauri::command(async)]
 fn confirm_key(app: AppHandle, name: String, key: String, code: String) -> Answer<String> {
+    guard(&app)?;
     check_name(&name)?;
     if code.len() != 6 || !code.chars().all(|c| c.is_ascii_digit()) {
         return Err("Type the 6 digits that the app shows.".into());
@@ -528,8 +683,11 @@ fn confirm_key(app: AppHandle, name: String, key: String, code: String) -> Answe
 
 #[tauri::command(async)]
 fn remove_user(app: AppHandle, name: String) -> Answer<String> {
+    guard(&app)?;
     check_name(&name)?;
-    user_command(&app, &["remove", &name], "")
+    let done = user_command(&app, &["remove", &name], "")?;
+    lock_out(&app, &name);
+    Ok(done)
 }
 
 // ---- Small helpers for the page ----
@@ -560,7 +718,8 @@ fn version(app: AppHandle) -> String {
 }
 
 #[tauri::command(async)]
-fn open_folder(path: String) -> Answer<()> {
+fn open_folder(app: AppHandle, path: String) -> Answer<()> {
+    guard(&app)?;
     if !Path::new(&path).is_absolute() {
         return Err("Use a full folder path.".into());
     }
@@ -577,6 +736,7 @@ fn pick_folder(app: AppHandle) -> Option<String> {
 /// Copy Tally's setup .exe into the installer folder. The newest one there is the one that runs.
 #[tauri::command(async)]
 fn pick_tally(app: AppHandle, folder: String) -> Answer<Option<String>> {
+    guard(&app)?;
     let Some(file) = app.dialog().file().add_filter("Tally installer", &["exe"]).blocking_pick_file() else {
         return Ok(None);
     };
@@ -593,6 +753,7 @@ fn pick_tally(app: AppHandle, folder: String) -> Answer<Option<String>> {
 
 #[tauri::command(async)]
 fn set_autostart(app: AppHandle, on: bool) -> Answer<()> {
+    guard(&app)?;
     let auto = app.autolaunch();
     if on { auto.enable() } else { auto.disable() }.map_err(text)
 }
@@ -609,6 +770,11 @@ fn quit(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         if alive(&app) {
+            if guard(&app).is_err() {
+                show(&app);
+                let _ = app.emit("unlock-to-quit", ());
+                return;
+            }
             let sure = app
                 .dialog()
                 .message("Quit Tally in every browser first. Anything not yet saved in Tally will be lost.")
@@ -641,8 +807,9 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .manage(Server::default())
         .manage(Tunnel::default())
+        .manage(Gate::default())
         .invoke_handler(tauri::generate_handler![
-            overview, setup, system::restart_windows, quit_app, running, start, stop, link, set_share, new_key, confirm_key, free_port, users, add_user, edit_user,
+            overview, gate, unlock, lock, touch, setup, system::restart_windows, quit_app, running, start, stop, link, set_share, new_key, confirm_key, free_port, users, add_user, edit_user,
             remove_user, open_browser, open_link, version, open_folder, pick_folder, pick_tally, set_autostart
         ])
         .setup(|app| {
@@ -692,6 +859,7 @@ fn main() {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
+                lock_window(window.app_handle());
             }
         })
         .run(tauri::generate_context!())

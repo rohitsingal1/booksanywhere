@@ -364,6 +364,27 @@ async def test_the_public_link_needs_an_authenticator_code(site):
     assert (await site.post("/api/login", json=body, headers=outside)).status == 200
 
 
+def test_only_an_admin_unlocks_the_desktop_app(tmp_path, monkeypatch, capsys):
+    users = Users(tmp_path / "users.json")
+    users.set("asha", PASSWORD)
+    users.set("rohit", PASSWORD, admin=True)
+    secret = users.set("second", PASSWORD, admin=True, two_factor=True)
+    monkeypatch.setenv("ANYWHERE_STATE", str(tmp_path))
+
+    def check(name, password, code=""):
+        monkeypatch.setattr("sys.argv", ["anywhere", "user", "check", name])
+        monkeypatch.setattr("sys.stdin", io.StringIO(f"{password}\n{code}\n"))
+        cli.main()
+        return capsys.readouterr().out.strip()
+
+    assert check("rohit", PASSWORD) == "ok"
+    assert check("rohit", "wrong") == check("rohit", "") == check("nobody", PASSWORD) == "bad"
+    assert check("asha", PASSWORD) == "staff"
+    assert check("asha", "wrong") == "bad"
+    assert check("second", PASSWORD) == check("second", PASSWORD, "000000x") == "code"
+    assert check("second", PASSWORD, totp(secret, int(time.time()) // 30)) == "ok"
+
+
 def test_a_key_is_saved_only_after_a_right_code(tmp_path, monkeypatch, capsys):
     users = Users(tmp_path / "users.json")
     users.set("rohit", PASSWORD, admin=True)

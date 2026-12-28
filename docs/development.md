@@ -5,7 +5,7 @@
 | Folder | Contents |
 | --- | --- |
 | `anywhere/` | The server: a Python package and command, both called `anywhere`. `server.py` web and sign-in, `sessions.py` Wine and virtual screens, `users.py` passwords and codes, `appliance.py` what the desktop app calls, `web/` the browser pages. |
-| `desktop/` | The desktop app (Tauri): `src-tauri/src/main.rs`, with `windows.rs` (WSL) and `linux.rs` (sandbox) for what differs, and the pages in `ui/`. `src-tauri/linux/` has the `.deb` scripts and the AppArmor profile. |
+| `desktop/` | The desktop app (Tauri): `src-tauri/src/main.rs`, with `windows.rs` (WSL) and `linux.rs` (sandbox) for what differs, `lock.rs` for the admin lock, and the pages in `ui/`. `src-tauri/linux/` has the `.deb` scripts and the AppArmor profile. |
 | `wsl/` | Builds the small Linux system that both desktop apps install. |
 | `Dockerfile`, `compose*.yml`, `docker/` | The Docker version. |
 | `tests/` | Unit tests, a browser test with a stand-in for Tally (`e2e`), and the file-lock experiment (`wine_locking`). |
@@ -33,6 +33,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Through a `trycloudflare.com` address only users with an authenticator code may sign in.**
 - **The Windows download is kept small** by `wsl/trim.sh` (removes unused packages by force, so `apt` is broken in there afterwards) and by xz. The app turns the `.tar.xz` back into a plain `.tar` for WSL, because older versions of WSL can't read xz. After changing the list, try installing Tally, opening a company, and exporting to PDF and Excel.
 - **Texts for one system only** are marked with `data-on="windows"` or `data-on="linux"` in `ui/index.html`.
+- **Hiding a button protects nothing.** In the desktop app every command that changes or reveals something starts with `guard()` in `main.rs`; the rules for the lock are in `lock.rs`. Do the same in new commands. A forgotten first line is a hole.
 - **On Linux, never start the sandbox with `--die-with-parent`.** It means the thread that started it, and Tauri's threads come and go. The server ends when its standard input closes.
 - **On Linux, start other programs with `program()`** in `linux.rs`. It keeps the libraries of the AppImage away from them.
 - **Printing on Linux goes through `localhost:631`.** Wine finds the CUPS printers there by itself. Don't connect `/run/cups/cups.sock` to the sandbox: CUPS would see the owner's account behind it, which may be allowed to manage printers.
