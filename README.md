@@ -8,7 +8,15 @@ Tally runs on one computer that you own. Everything else is just a browser. Your
 
 **[Download for Windows or Linux](https://github.com/rohitsingal1/booksanywhere/releases)** · [Windows guide](docs/windows.md) · [Linux app guide](docs/linux-app.md) · [Docker guide](docs/linux.md) · [WhatsApp community](https://chat.whatsapp.com/JXnb4ZMEYtU5R2rZ6OZtVe) · [Email](mailto:exportnook@gmail.com)
 
+> [!IMPORTANT]
 > **Status: beta.** TallyPrime 7.2.1 installs and runs in our tests in Educational mode, with two people at once. Licence activation hasn't been tested yet. Try it on a **copy** of your data first and please report what you find.
+
+## Why BooksAnywhere?
+
+- **No monthly fee to us.** Tally runs on a computer you already own, instead of a rented cloud server. You still need your own Tally licence.
+- **Your data stays on your computer.** Company files are not uploaded to a hosting company.
+- **Works on a Mac, iPhone, iPad or Android phone.** They need only a browser, with nothing to install.
+- **Nothing to change on your router.** Access from anywhere uses a Cloudflare Tunnel, so you need no static IP address or port forwarding.
 
 ## Screenshots
 
@@ -72,9 +80,11 @@ Open **BooksAnywhere** from the menu, press **Set up**, and carry on as on Windo
 
 Tally's rules, not this project's. Read them yourself and ask Tally if unsure:
 
-- Reaching Tally through remote-screen technology counts as a **Tally Virtual User (TVU)**. Silver includes 1 and Gold includes 10; you can buy more. [Tally's TVU FAQ](https://help.tallysolutions.com/tally-prime/connected-services/tally-virtual-user-tvu-faq/)
+- BooksAnywhere shows you the screen of a computer that runs Tally. Tally counts using it through RDP, Citrix, cloud "or any other similar technologies" as a **Tally Virtual User (TVU)**, so expect to need one for each person using it at the same time. Silver includes 1 and Gold includes 10; you can buy more. This is not the same as Tally's own *Remote Access* or *Reports on Browser*. [Tally's TVU FAQ](https://help.tallysolutions.com/tally-prime/connected-services/tally-virtual-user-tvu-faq/)
+- **One business only.** TVUs are for people of the business that owns the licence. Don't use one licence to serve other businesses, sister companies or clients, and don't rent out access. Each business needs its own licence.
+- Silver is for one person at a time. Above your TVU limit, Tally says it opens in Educational mode. That is Tally's limit, not a fault here.
 - A Gold licence is for machines on the same office network. Joining networks by VPN to share it is not supported. Here Tally always runs inside your office network, so keep this computer on the same network as the licence server. [Licensing best practices](https://help.tallysolutions.com/licensing-best-practices/)
-- Set `MAX_SESSIONS` to what you are entitled to.
+- Keep the number of people at once within what you are entitled to: **People at once** in the app, `MAX_SESSIONS` with Docker. It starts at 1, and the next person is asked to wait.
 
 ## Linux with Docker
 
